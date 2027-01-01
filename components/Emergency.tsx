@@ -1,7 +1,7 @@
 "use client";
-import { BadgeCheck, Car, ExternalLink, FileText, Hand, HeartPulse, Link2, Mail, MapPin, MessageCircle, Phone as PhoneIcon, Pill, Send, ShieldCheck, TriangleAlert } from "lucide-react";
+import { BadgeCheck, Car, ExternalLink, FileText, Hand, HeartPulse, Link2, Mail, MapPin, MessageCircle, Phone as PhoneIcon, Pill, RefreshCw, Send, Share2, ShieldCheck, TriangleAlert } from "lucide-react";
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { publicView, SAMPLE, SAMPLE_CODE, type DocKind, type PublicRider } from "@/lib/data";
 import { makeT, type Lang } from "@/lib/i18n";
 import { db } from "@/lib/db";
@@ -10,13 +10,14 @@ import { handle, safeLink, showDate, showMobile, wa } from "@/lib/util";
 import { Avatar, Choice, Field, Modal, Phone, Plate, Row, Top } from "./ui";
 
 type Place = { url: string; lat: string; lng: string; acc: number };
+type LocState = "idle" | "busy" | "denied" | "weak";
 type View = "main" | "help" | "message" | "docs" | "police";
 
 export default function Emergency({ code }: { code: string }) {
   const { ready, rider } = useStore();
   const [r, setR] = useState<PublicRider | null | undefined>(undefined); const [failed, setFailed] = useState(false); const [tries, setTries] = useState(0);
   const [view, setView] = useState<View>("main"); const [lang, setLang] = useState<Lang>("en");
-  const [place, setPlace] = useState<Place | null>(null); const [locState, setLocState] = useState<"idle" | "busy" | "no">("idle");
+  const [place, setPlace] = useState<Place | null>(null); const [locState, setLocState] = useState<LocState>("idle"); const stop = useRef<() => void>(() => {});
   const [sample, setSample] = useState("");
 
   useEffect(() => {
@@ -32,14 +33,23 @@ export default function Emergency({ code }: { code: string }) {
   }, [ready, code, tries]);
   useEffect(() => { window.scrollTo(0, 0); }, [view]);
 
-  const locate = useCallback(() => new Promise<Place | null>((ok) => {
-    if (!navigator.geolocation) { setLocState("no"); return ok(null); }
-    setLocState("busy");
-    navigator.geolocation.getCurrentPosition((p) => {
-      const lat = p.coords.latitude.toFixed(5), lng = p.coords.longitude.toFixed(5);
-      const x = { lat, lng, url: `https://maps.google.com/?q=${lat},${lng}`, acc: Math.max(5, Math.round(p.coords.accuracy)) }; setPlace(x); setLocState("idle"); ok(x);
-    }, () => { setLocState("no"); ok(null); }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 30000 });
-  }), []);
+  // Reads the GPS of the phone that is open now, and keeps improving it until the helper leaves this screen.
+  const locate = useCallback(() => {
+    stop.current(); setPlace(null);
+    const g = navigator.geolocation; if (!g) return setLocState("weak");
+    setLocState("busy"); let on = true; let best: { acc: number; at: number } | null = null;
+    const got = (p: GeolocationPosition) => {
+      const acc = Math.max(5, Math.round(p.coords.accuracy)); if (!on || (best && acc > best.acc && p.timestamp - best.at < 15000)) return;
+      best = { acc, at: p.timestamp }; const lat = p.coords.latitude.toFixed(6), lng = p.coords.longitude.toFixed(6);
+      setPlace({ lat, lng, acc, url: `https://www.google.com/maps/search/?api=1&query=${lat},${lng}` }); setLocState("idle");
+    };
+    const bad = (e: GeolocationPositionError) => { if (on && !best && e.code === e.PERMISSION_DENIED) setLocState("denied"); };
+    g.getCurrentPosition(got, bad, { enableHighAccuracy: false, timeout: 10000, maximumAge: 0 });
+    const id = g.watchPosition(got, bad, { enableHighAccuracy: true, timeout: 30000, maximumAge: 0 });
+    const timer = setTimeout(() => { if (on && !best) setLocState((x) => (x === "busy" ? "weak" : x)); }, 20000);
+    stop.current = () => { on = false; g.clearWatch(id); clearTimeout(timer); };
+  }, []);
+  useEffect(() => () => stop.current(), []);
 
   if (r === undefined) return <Phone night><Top title="RideSafe" /><main className="body"><div className="stack tight" role="status"><h1>{failed ? "The page did not load" : "Opening..."}</h1><p className="muted">{failed ? "The internet may be weak here. You can still call 112." : "You do not need to wait to call 112."}</p></div><div className="stack"><a className="btn sos" href="tel:112"><PhoneIcon size={22} aria-hidden /> Someone hurt? Call 112</a>{failed && <button className="btn quiet" onClick={() => setTries(tries + 1)}>Try again</button>}</div></main></Phone>;
   if (r === null) return <NotFound code={code} />;
@@ -50,12 +60,8 @@ export default function Emergency({ code }: { code: string }) {
   const guard = (what: string) => (e: React.MouseEvent) => { if (isSample) { e.preventDefault(); setSample(what); } };
   const Tel = ({ num, cls, children, what, onGo }: { num: string; cls: string; children: React.ReactNode; what: string; onGo?: () => void }) =>
     <a className={cls} href={isSample ? "#" : "tel:" + num} onClick={(e) => { guard(what)(e); onGo?.(); }}>{children}</a>;
-  const sendLocation = async () => {
-    const w = !isSample && first ? window.open("", "_blank") : null; const p = place || (await locate());
-    if (isSample) return setSample("send your location to the family on WhatsApp");
-    const msg = `${r.first} may be hurt. I scanned the RideSafe sticker on ${r.plate}.` + (p ? ` We are here: ${p.url}` : " Please call me."); const u = first ? wa(first.mobile, msg) : ""; if (w && u) w.location.href = u; else if (u) location.href = u;
-  };
-  const help = () => { setView("help"); if (!place) locate(); };
+  const locText = `${r.first} may be hurt. I scanned the RideSafe sticker on ${r.plate}.` + (place ? ` We are here: ${place.url} (within ${place.acc} metres)` : " Please call me.");
+  const help = () => { setView("help"); locate(); };
   const top = <>{isSample && <div className="banner">Sample page. Nothing here makes a real call.</div>}</>;
   const modal = sample && <Modal title="This is a sample" onClose={() => setSample("")}><p>On a real sticker, this would {sample}.</p><button className="btn" autoFocus onClick={() => setSample("")}>OK</button></Modal>;
   const wrap = (x: React.ReactNode) => <Phone theme={r.theme} night lang={lang} wide>{top}{x}{modal}</Phone>;
@@ -64,15 +70,16 @@ export default function Emergency({ code }: { code: string }) {
   if (view === "docs") return wrap(<Docs r={r} onBack={() => setView("main")} guard={guard} />);
   if (view === "police") return wrap(<Police r={r} sample={isSample} onBack={() => setView("main")} ask={() => setView("docs")} t={t} />);
   if (view === "help") return wrap(<>
-    <Top title={t("helping", { n })} onBack={() => setView("main")} />
+    <Top title={t("helping", { n })} onBack={() => { stop.current(); setView("main"); }} />
     <main className="body narrow">
       <section className="dark stack"><p className="small" style={{ color: "var(--on-dark-muted)" }}>{t("read")}</p>
-        <p className="title">{t("oneHurt")} {r.vehicle.split(",")[0]}, {r.plate}. {place ? `${place.lat}, ${place.lng}.` : locState === "busy" ? "" : t("noLoc")}</p>
+        <p className="title">{t("oneHurt")} {[r.vehicle.split(",")[0], r.plate].filter(Boolean).join(", ")}. {place ? `${place.lat}, ${place.lng}.` : locState === "busy" ? "" : t("noLoc")}</p>
         <p className="small" style={{ color: "var(--on-dark-muted)" }}>{place ? t("within", { m: place.acc }) : locState === "busy" ? t("getting") : ""}</p></section>
       <section className="stack"><h2>{t("todo")}</h2>
         <Tel num="112" cls="btn sos" what="call 112"><PhoneIcon size={22} aria-hidden /> 1. {t("s1")}</Tel>
-        {first && <><h2 style={{ marginTop: 8 }}>2. {t("s2")}</h2><p className="small muted">{t("next")}</p><div className="card">{r.contacts.map((c, i) => <ContactRow key={i} c={c} call={t("call")} Tel={Tel} />)}</div>
-          <button className="btn quiet" onClick={sendLocation} disabled={locState === "busy"}><MapPin size={22} aria-hidden /> 3. {t("s3")}</button></>}</section>
+        {first && <><h2 style={{ marginTop: 8 }}>2. {t("s2")}</h2><p className="small muted">{t("next")}</p><div className="card">{r.contacts.map((c, i) => <ContactRow key={i} c={c} call={t("call")} Tel={Tel} />)}</div></>}
+        <h2 style={{ marginTop: 8 }}>{first ? "3" : "2"}. {t("s3")}</h2>
+        <SendLocation place={place} state={locState} retry={locate} to={first} text={locText} sample={isSample} guard={guard} t={t} /></section>
       <section className="stack"><h2>{t("until")}</h2><div className="card"><Row icon={Hand} title={t("c1")} note={t("c1d")} /><Row icon={ShieldCheck} title={t("c2")} note={t("c2d")} /><Row icon={HeartPulse} title={t("c3")} note={t("c3d")} /></div></section>
       <div className="panel good"><ShieldCheck aria-hidden /><p><b>{t("safe")}</b><br />{t("safeD")}</p></div>
     </main></>);
@@ -110,6 +117,20 @@ export default function Emergency({ code }: { code: string }) {
 type TelC = (p: { num: string; cls: string; children: React.ReactNode; what: string }) => React.ReactNode;
 function ContactRow({ c, call, Tel }: { c: PublicRider["contacts"][number]; call: string; Tel: TelC }) {
   return <div className="row"><span className="t"><span className="strong">{c.name}</span><span className="small muted">{c.relation}</span></span>{Tel({ num: c.mobile, cls: "callbtn", what: "call " + c.name, children: <><PhoneIcon size={20} aria-hidden /> {call}<span style={{ position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)" }}> {c.name}</span></> })}</div>;
+}
+
+function SendLocation({ place, state, retry, to, text, sample, guard, t }: { place: Place | null; state: LocState; retry: () => void; to?: PublicRider["contacts"][number]; text: string; sample: boolean; guard: Guard; t: ReturnType<typeof makeT> }) {
+  const name = to?.name.split(" ")[0] || "";
+  const share = async (e: React.MouseEvent) => { if (sample) return guard("open your phone's share menu with this location")(e); try { await navigator.share({ text }); } catch { /* closed by the helper */ } };
+  return <div className="stack">
+    <div className="card"><div className="row" role="status"><MapPin color="var(--act)" aria-hidden /><span className="t"><span className="strong">{place ? t("locOk") : state === "denied" ? t("locOff") : state === "weak" ? t("locWeak") : t("getting")}</span>
+      <span className="small muted">{place ? t("within", { m: place.acc }) : state === "denied" ? t("locOffD") : state === "weak" ? t("locWeakD") : t("locAsk")}</span></span>
+      {(place || state !== "busy") && <button className="callbtn" onClick={retry}><RefreshCw size={20} aria-hidden /> {place ? t("locNew") : t("locTry")}</button>}</div>
+      {place && <a className="row" href={place.url} target="_blank" rel="noopener noreferrer"><ExternalLink color="var(--act)" aria-hidden /><span className="t"><span className="strong">{t("locMap")}</span><span className="small muted">{place.lat}, {place.lng}</span></span></a>}</div>
+    {place && to && <><a className="btn" href={sample ? "#" : wa(to.mobile, text)} target={sample ? undefined : "_blank"} rel="noopener noreferrer" onClick={guard("send your location to " + to.name + " on WhatsApp")}><Send size={22} aria-hidden /> {t("locWa", { p: name })}</a>
+      <a className="btn quiet" href={sample ? "#" : `sms:+91${to.mobile}?body=${encodeURIComponent(text)}`} onClick={guard("send your location to " + to.name + " by SMS")}><MessageCircle size={22} aria-hidden /> {t("locSms", { p: name })}</a></>}
+    {place && typeof navigator.share === "function" && <button className="btn quiet" onClick={share}><Share2 size={22} aria-hidden /> {t("locShare")}</button>}
+  </div>;
 }
 
 type Guard = (what: string) => (e: React.MouseEvent) => void;

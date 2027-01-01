@@ -8,7 +8,8 @@ const en = {
   licence: "Driving licence", rc: "RC (registration)", insurance: "Vehicle insurance", pollution: "Pollution certificate", other: "Other document",
   foot: "{n} chose what you see here.", ended: "Only emergency details are shown because there is no active plan.",
   helping: "Helping {n}", read: "Read this to the 112 operator", oneHurt: "One person hurt.", getting: "Finding where you are...", noLoc: "Tell them the nearest shop, road or milestone.", within: "From your phone, within {m} metres",
-  todo: "What to do", s1: "Call 112", s2: "Call the family", s3: "Send your location", next: "If nobody answers, try the next person", until: "Until the ambulance arrives",
+  todo: "What to do", s1: "Call 112", s2: "Call the family", s3: "Send your location", locOk: "Your location is ready", locAsk: "If your phone asks, tap Allow", locOff: "Location is blocked", locOffD: "Allow location for this site in your browser settings, and turn on Location on your phone. Then try again.", locWeak: "Location not found", locWeakD: "Turn on Location on your phone, or move to open sky. Then try again.", locNew: "Update", locTry: "Try again", locMap: "See it on the map", locWa: "Send to {p} on WhatsApp", locSms: "Send to {p} by SMS", locShare: "Send another way",
+  next: "If nobody answers, try the next person", until: "Until the ambulance arrives",
   c1: "Do not move them", c1d: "Unless there is fire or traffic danger", c2: "Leave the helmet on", c2d: "If they are awake and breathing normally", c3: "Press on any bleeding", c3d: "Use a clean cloth and keep the pressure on",
   safe: "You are safe to help", safeD: "The law protects people who help. You do not have to give your name.", back: "Back",
 };
@@ -21,7 +22,8 @@ const ta: typeof en = {
   licence: "ஓட்டுநர் உரிமம்", rc: "பதிவுச் சான்று (RC)", insurance: "வாகனக் காப்பீடு", pollution: "மாசுச் சான்று", other: "மற்ற ஆவணம்",
   foot: "இங்கே தெரிவதை {n} தேர்ந்தெடுத்தார்.", ended: "திட்டம் செயலில் இல்லாததால் அவசர விவரங்கள் மட்டும் தெரிகின்றன.",
   helping: "{n}-க்கு உதவி", read: "112-இல் இதைப் படித்துச் சொல்லுங்கள்", oneHurt: "ஒருவருக்கு அடிபட்டுள்ளது.", getting: "உங்கள் இடத்தைக் கண்டறிகிறது...", noLoc: "அருகில் உள்ள கடை, சாலை அல்லது மைல்கல்லைச் சொல்லுங்கள்.", within: "உங்கள் ஃபோனிலிருந்து, {m} மீட்டருக்குள்",
-  todo: "என்ன செய்ய வேண்டும்", s1: "112-ஐ அழைக்கவும்", s2: "குடும்பத்தை அழைக்கவும்", s3: "உங்கள் இடத்தை அனுப்பவும்", next: "யாரும் எடுக்கவில்லை என்றால் அடுத்தவரை அழையுங்கள்", until: "ஆம்புலன்ஸ் வரும் வரை",
+  todo: "என்ன செய்ய வேண்டும்", s1: "112-ஐ அழைக்கவும்", s2: "குடும்பத்தை அழைக்கவும்", s3: "உங்கள் இடத்தை அனுப்பவும்", locOk: "உங்கள் இடம் தயார்", locAsk: "ஃபோன் கேட்டால் அனுமதி என்பதைத் தட்டவும்", locOff: "இட அனுமதி தடுக்கப்பட்டுள்ளது", locOffD: "பிரவுசர் அமைப்பில் இந்தத் தளத்துக்கு இட அனுமதி தரவும். ஃபோனில் Location-ஐ இயக்கவும். பிறகு மீண்டும் முயலவும்.", locWeak: "இடம் கிடைக்கவில்லை", locWeakD: "ஃபோனில் Location-ஐ இயக்கவும், அல்லது திறந்த வெளிக்குச் செல்லவும். பிறகு மீண்டும் முயலவும்.", locNew: "புதுப்பி", locTry: "மீண்டும் முயல்க", locMap: "வரைபடத்தில் பார்க்க", locWa: "{p}-க்கு வாட்ஸ்அப்பில் அனுப்பு", locSms: "{p}-க்கு SMS அனுப்பு", locShare: "வேறு வழியில் அனுப்பு",
+  next: "யாரும் எடுக்கவில்லை என்றால் அடுத்தவரை அழையுங்கள்", until: "ஆம்புலன்ஸ் வரும் வரை",
   c1: "அவரை நகர்த்த வேண்டாம்", c1d: "தீ அல்லது போக்குவரத்து ஆபத்து இருந்தால் மட்டும் நகர்த்தவும்", c2: "ஹெல்மெட்டைக் கழற்ற வேண்டாம்", c2d: "விழிப்புடன் சாதாரணமாக மூச்சு விட்டால்", c3: "இரத்தம் வந்தால் அழுத்திப் பிடிக்கவும்", c3d: "சுத்தமான துணியால் தொடர்ந்து அழுத்தவும்",
   safe: "நீங்கள் பயமின்றி உதவலாம்", safeD: "உதவுபவர்களைச் சட்டம் பாதுகாக்கிறது. பெயர் சொல்ல வேண்டியதில்லை.", back: "பின்செல்",
 };
