@@ -1,5 +1,5 @@
 "use client";
-import { BadgeCheck, Car, ExternalLink, FileText, Hand, HeartPulse, Link2, Mail, MapPin, MessageCircle, Phone as PhoneIcon, Pill, RefreshCw, Send, Share2, ShieldCheck, TriangleAlert } from "lucide-react";
+import { BadgeCheck, Car, ExternalLink, FileText, Fuel, Hand, HeartPulse, Hospital, Link2, Mail, MapPin, MessageCircle, Phone as PhoneIcon, Pill, RefreshCw, Send, Share2, ShieldCheck, Siren, TriangleAlert, Volume2, Wrench } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { publicView, SAMPLE, SAMPLE_CODE, type DocKind, type PublicRider } from "@/lib/data";
@@ -18,7 +18,7 @@ export default function Emergency({ code }: { code: string }) {
   const [r, setR] = useState<PublicRider | null | undefined>(undefined); const [failed, setFailed] = useState(false); const [tries, setTries] = useState(0);
   const [view, setView] = useState<View>("main"); const [lang, setLang] = useState<Lang>("en");
   const [place, setPlace] = useState<Place | null>(null); const [locState, setLocState] = useState<LocState>("idle"); const stop = useRef<() => void>(() => {});
-  const [sample, setSample] = useState("");
+  const [sample, setSample] = useState(""); const [who, setWho] = useState(0);
 
   useEffect(() => {
     if (!ready) return;
@@ -55,7 +55,7 @@ export default function Emergency({ code }: { code: string }) {
   if (r === null) return <NotFound code={code} />;
 
   const isSample = code === SAMPLE_CODE;
-  const t = makeT(lang); const n = r.first; const first = r.contacts[0];
+  const t = makeT(lang); const n = r.first; const first = r.contacts[0]; const to = r.contacts[who] || first;
   // The sample page must never start a real call or message.
   const guard = (what: string) => (e: React.MouseEvent) => { if (isSample) { e.preventDefault(); setSample(what); } };
   const Tel = ({ num, cls, children, what, onGo }: { num: string; cls: string; children: React.ReactNode; what: string; onGo?: () => void }) =>
@@ -66,7 +66,9 @@ export default function Emergency({ code }: { code: string }) {
   const modal = sample && <Modal title="This is a sample" onClose={() => setSample("")}><p>On a real sticker, this would {sample}.</p><button className="btn" autoFocus onClick={() => setSample("")}>OK</button></Modal>;
   const wrap = (x: React.ReactNode) => <Phone theme={r.theme} night lang={lang} wide>{top}{x}{modal}</Phone>;
 
-  if (view === "message") return wrap(<Message r={r} onBack={() => setView("main")} guard={guard} />);
+  const nearby = <section className="stack"><div><h2>{t("near")}</h2><p className="small muted">{t("nearD")}</p></div><div className="near">{([[Hospital, "hospital", "hospital"], [Siren, "station", "police station"], [Fuel, "fuel", "petrol pump"], [Wrench, "repair", "vehicle repair shop"]] as const).map(([I, k, q]) => <a key={k} className="pick" href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q + " near me")}`} target="_blank" rel="noopener noreferrer"><I size={22} aria-hidden color="var(--act)" /> {t(k)}</a>)}</div></section>;
+  const numbers = <section className="stack"><h2>{t("numbers")}</h2><div className="card">{([["108", "n108", "n108d"], ["1033", "n1033", "n1033d"]] as const).map(([num, a, b]) => <div className="row" key={num}><span className="t"><span className="strong">{t(a)}</span><span className="small muted">{t(b)}</span></span><Tel num={num} cls="callbtn" what={"call " + num}><PhoneIcon size={20} aria-hidden /> {num}</Tel></div>)}</div></section>;
+  if (view === "message") return wrap(<Message r={r} onBack={() => { stop.current(); setPlace(null); setLocState("idle"); setView("main"); }} guard={guard} place={place} state={locState} locate={locate} />);
   if (view === "docs") return wrap(<Docs r={r} onBack={() => setView("main")} guard={guard} />);
   if (view === "police") return wrap(<Police r={r} sample={isSample} onBack={() => setView("main")} ask={() => setView("docs")} t={t} family={first && <div className="card">{r.contacts.map((c, i) => <ContactRow key={i} c={c} call={t("call")} Tel={Tel} />)}</div>} />);
   if (view === "help") return wrap(<>
@@ -74,13 +76,17 @@ export default function Emergency({ code }: { code: string }) {
     <main className="body narrow">
       <section className="dark stack"><p className="small" style={{ color: "var(--on-dark-muted)" }}>{t("read")}</p>
         <p className="title">{t("oneHurt")} {[r.vehicle.split(",")[0], r.plate].filter(Boolean).join(", ")}. {place ? `${place.lat}, ${place.lng}.` : locState === "busy" ? "" : t("noLoc")}</p>
-        <p className="small" style={{ color: "var(--on-dark-muted)" }}>{place ? t("within", { m: place.acc }) : locState === "busy" ? t("getting") : ""}</p></section>
+        <p className="small" style={{ color: "var(--on-dark-muted)" }}>{place ? t("within", { m: place.acc }) : locState === "busy" ? t("getting") : ""}</p>
+        <ReadAloud lang={lang} label={t("aloud")} text={`${t("oneHurt")} ${r.vehicle ? r.vehicle.split(",")[0] + "," : ""} ${r.plate.replace(/\s/g, "").split("").join(" ")}. ${place ? `${place.lat}, ${place.lng}.` : t("noLoc")}`} /></section>
       <section className="stack"><h2>{t("todo")}</h2>
         <Tel num="112" cls="btn sos" what="call 112"><PhoneIcon size={22} aria-hidden /> 1. {t("s1")}</Tel>
         {first && <><h2 style={{ marginTop: 8 }}>2. {t("s2")}</h2><p className="small muted">{t("next")}</p><div className="card">{r.contacts.map((c, i) => <ContactRow key={i} c={c} call={t("call")} Tel={Tel} />)}</div></>}
         <h2 style={{ marginTop: 8 }}>{first ? "3" : "2"}. {t("s3")}</h2>
-        <SendLocation place={place} state={locState} retry={locate} to={first} text={locText} sample={isSample} guard={guard} t={t} /></section>
+        {r.contacts.length > 1 && <div className="stack" style={{ gap: 8 }}><p className="small muted">{t("sendTo")}</p><div className="picks">{r.contacts.map((c, i) => <button type="button" key={i} className="pick" aria-pressed={c === to} onClick={() => setWho(i)}>{c.name.split(" ").slice(0, 2).join(" ")}</button>)}</div></div>}
+        <SendLocation place={place} state={locState} retry={locate} to={to} text={locText} sample={isSample} guard={guard} t={t} /></section>
       <section className="stack"><h2>{t("until")}</h2><div className="card"><Row icon={Hand} title={t("c1")} note={t("c1d")} /><Row icon={ShieldCheck} title={t("c2")} note={t("c2d")} /><Row icon={HeartPulse} title={t("c3")} note={t("c3d")} /></div></section>
+      {to && <section className="stack"><h2>{t("update")}</h2><Update r={r} to={to} sample={isSample} guard={guard} t={t} /></section>}
+      {nearby}{numbers}
       <div className="panel good"><ShieldCheck aria-hidden /><p><b>{t("safe")}</b><br />{t("safeD")}</p></div>
     </main></>);
 
@@ -102,8 +108,9 @@ export default function Emergency({ code }: { code: string }) {
       {r.health?.company && <section className="stack"><h2>{t("health")}</h2><div className="card">{([["company", r.health.company], ["policy", r.health.policy], ["holder", r.health.holder], ["valid", showDate(r.health.ends)], ["cover", r.health.cover && "₹" + r.health.cover]] as const).filter((x) => x[1]).map(([k, v]) => <div className="row" key={k} style={{ minHeight: 0 }}><span className="t"><span className="small muted">{t(k)}</span><span className="strong">{v}</span></span></div>)}
         {r.health.helpline && <a className="row" href={isSample ? "#" : "tel:" + r.health.helpline.replace(/\s/g, "")} onClick={guard("call the insurance helpline")}><PhoneIcon color="var(--act)" aria-hidden /><span className="t"><span className="strong">{t("helpline")}</span><span className="small muted">{r.health.helpline}</span></span></a>}</div></section>}
       {first && <section className="stack"><h2>{t("family")}</h2><div className="card">{r.contacts.map((c, i) => <ContactRow key={i} c={c} call={t("call")} Tel={Tel} />)}</div></section>}
+      {nearby}{numbers}
       {(r.canMessage || r.showMobile || r.instagram || r.facebook || r.email || r.link) && <section className="stack"><h2>{t("contact", { n })}</h2><div className="card">
-        {r.canMessage && <Row icon={MessageCircle} title={t("message")} note={t("messageD")} onClick={() => setView("message")} />}
+        {r.canMessage && <Row icon={MessageCircle} title={t("message")} note={t("messageD")} onClick={() => { stop.current(); setPlace(null); setLocState("idle"); setView("message"); }} />}
         {r.showMobile && r.mobile && <a className="row" href={isSample ? "#" : "tel:" + r.mobile} onClick={guard("call " + n)}><PhoneIcon color="var(--act)" aria-hidden /><span className="t"><span className="strong">{t("callOwner", { n })}</span><span className="small muted">{showMobile(r.mobile)}</span></span></a>}
         {r.email && <Row icon={Mail} title={t("email", { n })} note={r.email} href={"mailto:" + r.email} />}
         {([["Instagram", r.instagram, "https://instagram.com/"], ["Facebook", r.facebook, "https://facebook.com/"]] as const).map(([l, h, u]) => handle(h) && <a className="row" key={l} href={isSample ? "#" : u + encodeURIComponent(handle(h))} target={isSample ? undefined : "_blank"} rel="noopener noreferrer" onClick={guard("open " + l)}><Link2 color="var(--act)" aria-hidden /><span className="t"><span className="strong">{l}</span><span className="small muted">{handle(h)}</span></span></a>)}
@@ -133,13 +140,31 @@ function SendLocation({ place, state, retry, to, text, sample, guard, t }: { pla
   </div>;
 }
 
+function ReadAloud({ text, lang, label }: { text: string; lang: Lang; label: string }) {
+  const [ok, setOk] = useState(false);
+  useEffect(() => { const v = window.speechSynthesis; if (!v) return; const look = () => setOk(v.getVoices().some((x) => x.lang.toLowerCase().startsWith(lang))); look(); v.addEventListener?.("voiceschanged", look); return () => { v.removeEventListener?.("voiceschanged", look); v.cancel(); }; }, [lang]);
+  if (!ok) return null;
+  return <button className="btn quiet mini" style={{ alignSelf: "flex-start" }} onClick={() => { const v = window.speechSynthesis; v.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = lang === "ta" ? "ta-IN" : "en-IN"; u.rate = 0.9; v.speak(u); }}><Volume2 size={20} aria-hidden /> {label}</button>;
+}
+/** Short updates for the family after the first call. The message itself is in English. */
+function Update({ r, to, sample, guard, t }: { r: PublicRider; to: PublicRider["contacts"][number]; sample: boolean; guard: Guard; t: ReturnType<typeof makeT> }) {
+  const [i, setI] = useState(0); const [place, setPlace] = useState("");
+  const list = [["u1", `I am with ${r.first}. Help has been called.`], ["u2", "The ambulance has come."], ["u3", `${r.first} is being taken to ${place.trim() || "hospital"}.`]] as const;
+  const text = `RideSafe: ${list[i][1]} (${r.plate})`; const name = to.name.split(" ")[0];
+  return <div className="stack"><div className="stack" role="radiogroup" aria-label={t("update")} style={{ gap: 8 }}>{list.map(([k], x) => <Choice key={k} on={x === i} title={t(k)} onClick={() => setI(x)} />)}</div>
+    {i === 2 && <Field label={t("hospName")} value={place} onChange={setPlace} max={80} />}
+    <a className="btn" href={sample ? "#" : wa(to.mobile, text)} target={sample ? undefined : "_blank"} rel="noopener noreferrer" onClick={guard("send this update to " + to.name + " on WhatsApp")}><Send size={22} aria-hidden /> {t("locWa", { p: name })}</a>
+    <a className="btn quiet" href={sample ? "#" : `sms:+91${to.mobile}?body=${encodeURIComponent(text)}`} onClick={guard("send this update to " + to.name + " by SMS")}><MessageCircle size={22} aria-hidden /> {t("locSms", { p: name })}</a></div>;
+}
+
 type Guard = (what: string) => (e: React.MouseEvent) => void;
-function Message({ r, onBack, guard }: { r: PublicRider; onBack: () => void; guard: Guard }) {
+function Message({ r, onBack, guard, place, state, locate }: { r: PublicRider; onBack: () => void; guard: Guard; place: Place | null; state: LocState; locate: () => void }) {
   const list = ["It is blocking the way", "Lights are left on", "It has fallen or is damaged", "I found this vehicle"]; const [i, setI] = useState(0); const [note, setNote] = useState("");
-  const text = `RideSafe: about your vehicle ${r.plate}. ${list[i]}.${note.trim() ? " " + note.trim() : ""}`;
+  const text = `RideSafe: about your vehicle ${r.plate}. ${list[i]}.${note.trim() ? " " + note.trim() : ""}${place ? ` It is here: ${place.url}` : ""}`;
   return <><Top title="Message the owner" onBack={onBack} /><main className="body narrow"><div><Plate n={r.plate} /></div>
     <div className="stack" role="radiogroup" aria-label="What is wrong?"><h2>What&apos;s wrong?</h2>{list.map((x, k) => <Choice key={x} on={k === i} title={x} onClick={() => setI(k)} />)}</div>
     <Field label="Add a note (optional)" value={note} onChange={setNote} placeholder="For example, blocking the hospital gate" />
+    <div className="card"><div className="row" role="status"><MapPin color="var(--act)" aria-hidden /><span className="t"><span className="strong">{place ? "Location added" : state === "busy" ? "Finding where you are..." : state === "idle" ? "Where is the vehicle?" : "Location not found"}</span><span className="small muted">{place ? `Within ${place.acc} metres` : state === "denied" ? "Allow location for this site, then try again" : state === "busy" ? "If your phone asks, tap Allow" : "Add a map link so the owner can find it (optional)"}</span></span>{!place && state !== "busy" && <button className="callbtn" onClick={locate}>{state === "idle" ? "Add" : "Try again"}</button>}</div></div>
     <div className="foot"><a className="btn" href={wa(r.mobile, text)} target="_blank" rel="noopener noreferrer" onClick={guard("open WhatsApp with this message for the owner")}><Send size={20} aria-hidden /> Send on WhatsApp</a>
       <a className="btn quiet" href={`sms:+91${r.mobile}?body=${encodeURIComponent(text)}`} onClick={guard("open a text message for the owner")}>Send as SMS</a><p className="small muted center">The owner will see your number.</p></div></main></>;
 }
