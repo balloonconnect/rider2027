@@ -1,5 +1,5 @@
 "use client";
-import { CircleUserRound, Phone as PhoneIcon, Search, Siren } from "lucide-react";
+import { CircleUserRound, Phone as PhoneIcon, Search, ShoppingBag, Siren } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -15,9 +15,10 @@ export function Gateway({ plate, sample, onHelp }: { plate?: string; sample?: bo
   const lang = useLang(); const t = makeT(lang);
   return <Phone night lang={lang}>{sample && <div className="banner">Sample page. Nothing here makes a real call.</div>}<Top title="RideSafe" /><main className="body"><div className="stack">{plate && <Plate n={plate} big />}<h1>{t("gTitle")}</h1></div>
     <div className="stack wide"><button className="gate sos" onClick={onHelp}><Siren size={32} aria-hidden /><span><b>{t("gHelp")}</b><span>{t("gHelpD")}</span></span></button>
-      <Link className="gate" href="/owner"><CircleUserRound size={32} aria-hidden /><span><b>{t("gOwner")}</b><span>{t("gOwnerD")}</span></span></Link></div>
+      <Link className="gate" href="/owner"><CircleUserRound size={32} aria-hidden /><span><b>{t("gOwner")}</b><span>{t("gOwnerD")}</span></span></Link>
+      <Link className="gate buy" href="/buy"><ShoppingBag size={32} aria-hidden /><span><b>{t("gBuy")}</b><span>{t("gBuyD")}</span></span></Link></div>
     <p className="small muted">{t("gNote")} <Link href="/privacy" style={{ textDecoration: "underline" }}>{t("aPriv")}</Link></p>
-    <div className="foot"><a className="btn quiet" href="tel:112" style={{ color: "var(--sos-text)", background: "var(--sos-soft)" }}><PhoneIcon size={22} aria-hidden /> {t("g112")}</a></div></main></Phone>;
+    <div className="foot stay"><a className="btn quiet" href="tel:112" style={{ color: "var(--sos-text)", background: "var(--sos-soft)" }}><PhoneIcon size={22} aria-hidden /> {t("g112")}</a></div></main></Phone>;
 }
 /** The common QR opens this. Every sticker is the same, so the helper types the number plate. */
 export default function Scan({ help = false }: { help?: boolean }) {
