@@ -14,9 +14,11 @@ function write(s: State) { try { localStorage.setItem(KEY, JSON.stringify(s)); r
 
 type Store = State & {
   ready: boolean; full: boolean; saving: boolean; problem: string; sample: boolean; online: boolean;
-  setRider: (p: Partial<Rider>) => void; openSample: () => void; create: (r: Rider, pin: string, lead: string, order: boolean) => Promise<boolean>; login: (mobile: string, pin: string) => Promise<PinError>; setPin: (old: string, pin: string) => Promise<PinError>; logout: () => Promise<void>; newPoliceCode: () => Promise<void>; deleteNote: (token: string) => Promise<void>;
-  sync: () => Promise<void>; newCode: () => Promise<void>; order: (kind: Order["kind"], qty: Record<string, number>, address: string) => Promise<void>; payRef: (id: string, ref: string) => Promise<void>; refresh: () => Promise<void>; clear: () => Promise<void>;
+  setRider: (p: Partial<Rider>) => void; openSample: () => void; create: (r: Rider, pin: string, lead: string, order: boolean, code?: string) => Promise<boolean>; login: (mobile: string, pin: string) => Promise<PinError>; setPin: (old: string, pin: string) => Promise<PinError>; logout: () => Promise<void>; newPoliceCode: () => Promise<void>; deleteNote: (token: string) => Promise<void>;
+  sync: () => Promise<void>; newCode: () => Promise<void>; order: (kind: Order["kind"], qty: Record<string, number>, address: string, code?: string) => Promise<void>; payRef: (id: string, ref: string) => Promise<void>; refresh: () => Promise<void>; clear: () => Promise<void>;
 };
+/** Asks our server to send waiting alerts to the admin. The database tries again if this is missed. */
+const ping = () => { fetch("/api/notify", { method: "POST", keepalive: true }).catch(() => {}); };
 const Ctx = createContext<Store | null>(null);
 
 export function StoreProvider({ children }: { children: React.ReactNode }) {
@@ -54,7 +56,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     ...s, ready, full, saving, problem, setRider, sample: s.rider?.code === SAMPLE_CODE, online: !!s.key && !s.dirty,
     openSample: () => import("./data").then(({ SAMPLE }) => put({ ...EMPTY, rider: structuredClone(SAMPLE) })),
     /** Saves the rider, then asks for the first-year order. True when the order was made too. */
-    create: async (r, pin, lead, o) => { const key = makeKey(); take(key, await db.signUp(key, pin, r, lead)); if (!o) return false; try { take(key, await db.order(key, "plan", {}, r.address)); return true; } catch { return false; } },
+    create: async (r, pin, lead, o, code) => { const key = makeKey(); take(key, await db.signUp(key, pin, r, lead)); if (!o) return false; try { take(key, await db.order(key, "plan", {}, r.address, code)); ping(); return true; } catch { return false; } },
     login: async (mobile, pin) => { const k = makeKey(); const m = await db.login(mobile, pin, k); if (refused(m)) return m.error; take(k, m); return ""; },
     setPin: async (old, pin) => { const k = await settled(); const m = await db.setPin(k, old, pin); if (refused(m)) return m.error; take(k, m); return ""; },
     logout: async () => { const k = read().key; if (k) { await settled(); await db.logout(k); } try { localStorage.removeItem(KEY); } catch { /* nothing to remove */ } setS(EMPTY); },
@@ -62,8 +64,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     deleteNote: async (token) => { const k = await settled(); take(k, await db.deleteNote(k, token)); },
     sync,
     newCode: async () => { const k = await settled(); take(k, await db.newCode(k)); },
-    order: async (kind, qty, address) => { const k = await settled(); take(k, await db.order(k, kind, qty, address)); },
-    payRef: async (id, ref) => { const k = await settled(); take(k, await db.payRef(k, id, ref)); },
+    order: async (kind, qty, address, code) => { const k = await settled(); take(k, await db.order(k, kind, qty, address, code)); ping(); },
+    payRef: async (id, ref) => { const k = await settled(); take(k, await db.payRef(k, id, ref)); ping(); },
     refresh: async () => { const k = await settled(); const m = await db.mine(k); if (m) take(k, m); },
     clear: async () => { await busy.current; const c = read(); if (c.key) await db.remove(c.key); try { localStorage.removeItem(KEY); } catch { /* nothing to remove */ } setS(EMPTY); },
   };

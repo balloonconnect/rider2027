@@ -1,4 +1,5 @@
 import type { Catalog, Order, Rider, Shop } from "./data";
+import type { Offer } from "./offers";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 const URL_ = process.env.NEXT_PUBLIC_SUPABASE_URL || ""; const KEY = process.env.NEXT_PUBLIC_SUPABASE_KEY || "";
 let c: SupabaseClient | null = null;
@@ -17,9 +18,18 @@ export const adminRider = (id: string) => rpc<Rider>("admin_rider", { p_id: id }
 export const adminSaveRider = (id: string | null, d: Rider, ends: string, pin: string) => rpc<string>("admin_save_rider", { p_id: id, p_data: d, p_ends: ends, p_pin: pin });
 export const adminPlan = (id: string, on: boolean, ends: string) => rpc<boolean>("admin_plan", { p_id: id, p_on: on, p_ends: ends });
 type Seen = { sid: string; ip: string | null; device: string | null; at: string };
-export type Safety = { requests: (Seen & { id: string; owner: string; plate: string; qr: string; name: string; mobile: string; reason: string; message: string; lat: number | null; lng: number | null; acc: number | null; consent: { location: boolean; withdrawn?: string }; status: string; told: number })[]; visits: (Seen & { plate: string; qr: string })[]; alerts: { id: number; kind: string; plate: string | null; sid: string | null; ip: string | null; detail: string; open: boolean; at: string }[]; blocks: { id: number; key: string; plate: string | null; until: string; why: string }[] };
+export type Safety = { reports: import("./db").Report[]; requests: (Seen & { id: string; owner: string; plate: string; qr: string; name: string; mobile: string; reason: string; message: string; lat: number | null; lng: number | null; acc: number | null; consent: { location: boolean; withdrawn?: string }; status: string; told: number })[]; visits: (Seen & { plate: string; qr: string })[]; alerts: { id: number; kind: string; plate: string | null; sid: string | null; ip: string | null; detail: string; open: boolean; at: string }[]; blocks: { id: number; key: string; plate: string | null; until: string; why: string }[] };
 export const adminSafety = () => rpc<Safety>("admin_safety");
 export const adminGuard = (what: string, id: string, days = 0) => rpc<boolean>("admin_guard", { p_do: what, p_id: id, p_days: days });
+export type OfferRow = Offer & { id: string; code: string; starts: string; most: number | null; on: boolean; used: number };
+export type Entry = { id: string; kind: "income" | "expense"; amount: number; category: string; note: string; date: string; order: string | null; gone: boolean };
+export type Business = { phones: number; offers: OfferRow[]; ledger: Entry[] };
+export const adminBusiness = () => rpc<Business>("admin_business");
+export const adminOffer = (id: string | null, d: object) => rpc<boolean>("admin_offer", { p_id: id, p_data: d });
+export const adminOfferDelete = (id: string) => rpc<boolean>("admin_offer_delete", { p_id: id });
+export const adminEntry = (id: string | null, d: object) => rpc<boolean>("admin_entry", { p_id: id, p_data: d });
+export const adminEntryDelete = (id: string) => rpc<boolean>("admin_entry_delete", { p_id: id });
+export const adminPush = (s: PushSubscriptionJSON) => rpc<boolean>("admin_push", { p_sub: s });
 export const adminNewCode = (id: string) => rpc<string>("admin_new_code", { p_id: id });
 export const adminDelete = (kind: "rider" | "order" | "lead", id: string) => rpc<boolean>("admin_delete", { p_kind: kind, p_id: id });
 export const adminLead = (id: string, status: Lead["status"]) => rpc<boolean>("admin_lead", { p_id: id, p_status: status });

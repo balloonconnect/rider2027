@@ -29,7 +29,7 @@ export type Rider = {
   planEnds: string; joined: string; stickerColour: "amber" | "navy"; words: string; stopped: boolean; stolen: boolean;
 };
 
-export type Order = { id: string; kind: "plan" | "renew" | "stickers"; items: string; total: number; address: string; status: "To pay" | "Paid" | "Printing" | "Posted" | "Done" | "Cancelled"; payRef: string; tracking: string; at: string };
+export type Order = { id: string; kind: "plan" | "renew" | "stickers"; items: string; total: number; address: string; status: "To pay" | "Paid" | "Printing" | "Posted" | "Done" | "Cancelled"; payRef: string; tracking: string; at: string; refAt?: string | null; discount?: number; offer?: string };
 
 export const SAMPLE_CODE = "7K4P2M";
 /** Every sticker carries the same QR. It opens the scan page, where a helper types the number plate. */
@@ -40,13 +40,15 @@ export const PRIVACY: Privacy = {
   photo: true, social: true, mobile: true, email: false, fullName: true, area: false, age: false,
 };
 
-export type Shop = { open: boolean; business: string; upi: string; payee: string; whatsapp: string; email: string; promo: string; trial?: boolean; reveal?: boolean; keepDays?: number; catalog: Catalog | null; prices: { plan: number; renew: number; helmet: number; bike: number; car: number; small: number } };
+export type Shop = { open: boolean; business: string; upi: string; payee: string; whatsapp: string; email: string; promo: string; trial?: boolean; reveal?: boolean; keepDays?: number; offers?: import("./offers").Offer[]; catalog: Catalog | null; prices: { plan: number; renew: number; helmet: number; bike: number; car: number; small: number } };
 
 export const SIZES = { helmet: "62 × 30 mm", bike: "42 × 60 mm", car: "86 × 42 mm", small: "25 mm" };
 
 export const FEATURES: [string, string][] = [
-  ["Call family and 112", "In two taps, from any phone"],
+  ["Call 112 and reach your family", "From any phone, with no app"],
   ["Medical and health insurance", "Shown to people who help you"],
+  ["Alerts on your family's phones", "When a helper asks for them"],
+  ["Record of every contact request", "Name, mobile, time, IP address, and GPS if shared"],
   ["Parking and vehicle messages", "Blocking the way, lights left on"],
   ["Documents from your Google Drive", "Choose what police or anyone can open"],
   ["Ride message", "Tell family when you will be back"],

@@ -9,8 +9,9 @@ import { sessionId } from "@/lib/guard";
 import { useStore } from "@/lib/store";
 import { handle, safeLink, showDate, showMobile, smsTo, wa } from "@/lib/util";
 import { AskDone, AskForm, type Asked } from "./AskForm";
-import { firstLang, Gateway, LangPick } from "./Scan";
+import { Gateway } from "./Scan";
 import { Attach, SendAll } from "./Share";
+import { useLang } from "./Translate";
 import { Avatar, Choice, Field, Modal, Phone, Plate, Row, Top } from "./ui";
 
 type Place = { url: string; lat: string; lng: string; acc: number };
@@ -22,13 +23,13 @@ const whole = (x: PublicRider): PublicRider => { const y = { ...x, contacts: x.c
 export default function Emergency({ code, direct = false }: { code: string; direct?: boolean }) {
   const { ready, rider, key } = useStore(); const [refused, setRefused] = useState<"" | "blocked" | "busy">(""); const [asked, setAsked] = useState<Asked | null>(null);
   const [r, setR] = useState<PublicRider | null | undefined>(undefined); const [failed, setFailed] = useState(false); const [tries, setTries] = useState(0);
-  const [view, setView] = useState<View>("main"); const [lang, setLang] = useState<Lang>("en");
+  const [view, setView] = useState<View>("main"); const lang = useLang();
   const [place, setPlace] = useState<Place | null>(null); const [locState, setLocState] = useState<LocState>("idle"); const stop = useRef<() => void>(() => {});
   const [sample, setSample] = useState(""); const [open, setOpen] = useState(direct);
 
   useEffect(() => {
     if (!ready) return;
-    setLang(firstLang()); if (!open) return;
+    if (!open) return;
     if (code === SAMPLE_CODE) return setR(publicView(rider?.code === code ? rider : SAMPLE));
     if (!/^[A-HJ-NP-Z2-9]{6}$/.test(code)) return setR(null);
     let on = true; setFailed(false);
@@ -58,7 +59,7 @@ export default function Emergency({ code, direct = false }: { code: string; dire
   useEffect(() => () => stop.current(), []);
 
   const isSample = code === SAMPLE_CODE;
-  if (!open) return <Gateway lang={lang} setLang={setLang} sample={isSample} onHelp={() => setOpen(true)} />;
+  if (!open) return <Gateway sample={isSample} onHelp={() => setOpen(true)} />;
   if (refused) return <Phone night><Top title="RideSafe" /><main className="body"><div className="stack tight"><h1>{refused === "blocked" ? "This page is closed for you" : "Too many pages opened"}</h1><p className="muted">{refused === "blocked" ? "This browser was blocked because of unusual activity. In an emergency, call 112." : "Wait 10 minutes and try again. In an emergency, call 112."}</p></div><a className="btn sos" href="tel:112"><PhoneIcon size={22} aria-hidden /> Call 112</a></main></Phone>;
   if (r === undefined) return <Phone night><Top title="RideSafe" /><main className="body"><div className="stack tight" role="status"><h1>{failed ? "The page did not load" : "Opening..."}</h1><p className="muted">{failed ? "The internet may be weak here. You can still call 112." : "You do not need to wait to call 112."}</p></div><div className="stack"><a className="btn sos" href="tel:112"><PhoneIcon size={22} aria-hidden /> Someone hurt? Call 112</a>{failed && <button className="btn quiet" onClick={() => setTries(tries + 1)}>Try again</button>}</div></main></Phone>;
   if (r === null) return <NotFound code={code} />;
@@ -74,7 +75,7 @@ export default function Emergency({ code, direct = false }: { code: string; dire
   const kin = <>{rows}{!free && askBtn("btn quiet")}</>;
   const help = () => { setView("help"); locate(); };
   const top = <>{isSample && <div className="banner">Sample page. Nothing here makes a real call.</div>}</>;
-  const modal = sample && <Modal title="This is a sample" onClose={() => setSample("")}><p>On a real sticker, this would {sample}.</p><button className="btn" autoFocus onClick={() => setSample("")}>OK</button></Modal>;
+  const modal = sample && <Modal title="This is a sample" onClose={() => setSample("")}><p>{`On a real sticker, this would ${sample}.`}</p><button className="btn" autoFocus onClick={() => setSample("")}>OK</button></Modal>;
   const wrap = (x: React.ReactNode) => <Phone theme={r.theme} night lang={lang} wide>{top}{x}{modal}</Phone>;
 
   const nearby = <section className="stack"><div><h2>{t("near")}</h2><p className="small muted">{t("nearD")}</p></div><div className="near">{([[Hospital, "hospital", "hospital"], [Siren, "station", "police station"], [Fuel, "fuel", "petrol pump"], [Wrench, "repair", "vehicle repair shop"]] as const).map(([I, k, q]) => <a key={k} className="pick" href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q + " near me")}`} target="_blank" rel="noopener noreferrer"><I size={22} aria-hidden color="var(--act)" /> {t(k)}</a>)}</div></section>;
@@ -103,7 +104,7 @@ export default function Emergency({ code, direct = false }: { code: string; dire
     </main></>);
 
   return wrap(<>
-    <Top title="RideSafe" end={<LangPick lang={lang} set={setLang} />} />
+    <Top title="RideSafe" />
     <main className="body split-view"><div className="col lead">
       {r.stolen && <div className="panel sos"><TriangleAlert aria-hidden /><p><b>This vehicle is reported stolen.</b><br />Please call the police on 112, then the owner.</p></div>}
       {r.stopped && <div className="panel amber"><TriangleAlert aria-hidden /><p>The owner has stopped this sticker. Call 112 if someone is hurt.</p></div>}
@@ -184,7 +185,7 @@ function Message({ r, onBack, guard, place, state, locate, sample, t }: { sample
 function Docs({ r, onBack, guard }: { r: PublicRider; onBack: () => void; guard: Guard }) {
   const w = ["Police", "Hospital", "Someone else"]; const [i, setI] = useState(0); const [name, setName] = useState(""); const [place, setPlace] = useState("");
   const text = `RideSafe: ${name.trim() || "Someone"} (${w[i]}${place.trim() ? ", " + place.trim() : ""}) asks to see the papers for ${r.plate}. Reply only if you are sure who they are.`;
-  return <><Top title="Documents" onBack={onBack} /><main className="body narrow"><div className="stack tight"><h1>Ask to see the papers</h1><p className="muted">{r.first} gets your request and decides.</p></div>
+  return <><Top title="Documents" onBack={onBack} /><main className="body narrow"><div className="stack tight"><h1>Ask to see the papers</h1><p className="muted">{`${r.first} gets your request and decides.`}</p></div>
     <div className="stack" role="radiogroup" aria-label="Who are you?"><h2>Who are you?</h2>{w.map((x, k) => <Choice key={x} on={k === i} title={x} onClick={() => setI(k)} />)}</div>
     <div className="stack wide"><Field label="Your name" value={name} onChange={setName} autoComplete="name" /><Field label={i === 0 ? "Station and badge number" : i === 1 ? "Hospital" : "Reason"} value={place} onChange={setPlace} /></div>
     <div className="foot"><a className="btn" aria-disabled={!name.trim()} style={name.trim() ? {} : { opacity: 0.5, pointerEvents: "none" }} tabIndex={name.trim() ? 0 : -1} href={wa(r.mobile, text)} target="_blank" rel="noopener noreferrer" onClick={guard("send this request to the owner on WhatsApp")}><FileText size={20} aria-hidden /> Send request</a></div></main></>;
@@ -196,13 +197,13 @@ function Police({ r, sample, onBack, ask, t, family }: { family: React.ReactNode
     if (sample) { setDocs([{ kind: "licence", link: "" }, { kind: "rc", link: "" }, { kind: "insurance", link: "" }]); return setBusy(false); }
     try { const x = await db.police(r.code, pin, name, badge); if ("error" in x) setErr(x.error === "wrong" ? "That code is not right. Ask the owner for their police code." : x.error === "locked" ? "Too many wrong tries. Wait 15 minutes." : "These documents are not available now."); else setDocs(x.docs); } catch { setErr("No connection. Check your internet and try again."); } setBusy(false);
   };
-  return <><Top title="Police" onBack={onBack} /><main className="body narrow">{docs ? <><div className="stack tight"><h1>Documents for {r.plate}</h1><p className="muted">{sample ? "This is a sample, so the files do not open." : `${r.first} can see that you opened these.`}</p></div><div className="card">{docs.map((d) => <a className="row" key={d.kind} href={sample ? "#" : safeLink(d.link)} target={sample ? undefined : "_blank"} rel="noopener noreferrer" onClick={(e) => sample && e.preventDefault()}><FileText color="var(--act)" aria-hidden /><span className="t strong">{t(d.kind)}</span><ExternalLink size={20} color="var(--muted)" aria-hidden /></a>)}</div></> : <>
+  return <><Top title="Police" onBack={onBack} /><main className="body narrow">{docs ? <><div className="stack tight"><h1>{`Documents for ${r.plate}`}</h1><p className="muted">{sample ? "This is a sample, so the files do not open." : `${r.first} can see that you opened these.`}</p></div><div className="card">{docs.map((d) => <a className="row" key={d.kind} href={sample ? "#" : safeLink(d.link)} target={sample ? undefined : "_blank"} rel="noopener noreferrer" onClick={(e) => sample && e.preventDefault()}><FileText color="var(--act)" aria-hidden /><span className="t strong">{t(d.kind)}</span><ExternalLink size={20} color="var(--muted)" aria-hidden /></a>)}</div></> : <>
     <div className="stack tight"><h1>Open the documents</h1><p className="muted">Ask the owner to show you their 6-digit police code. It is in their RideSafe account, under Documents. Your name and the time are shown to them.</p></div>
     <form className="stack wide" onSubmit={go}><Field label="Your name" value={name} onChange={(v) => { setName(v); setErr(""); }} autoComplete="name" max={60} /><Field label="Station and badge number" value={badge} onChange={(v) => { setBadge(v); setErr(""); }} max={80} /><Field label="Police code" value={pin} onChange={(v) => { setPin(v.replace(/\D/g, "")); setErr(""); }} inputMode="numeric" max={6} autoComplete="off" />{err && <p className="panel sos" role="alert">{err}</p>}<button className="btn" disabled={busy}>{busy ? "Checking..." : "Open documents"}</button></form>
     {r.canMessage && <button className="btn quiet" onClick={ask}>No code? Ask the owner on WhatsApp</button>}{family && <section className="stack"><div><h2>The owner cannot talk?</h2><p className="small muted">Call the family. They may have the code.</p></div>{family}</section>}</>}</main></>;
 }
 function NotFound({ code }: { code: string }) {
-  return <Phone night><Top title="RideSafe" /><main className="body"><div className="stack tight"><h1>No rider has this code</h1><p className="muted">Code {code.slice(0, 12)}. It may be typed wrong, or the owner has replaced this sticker.</p></div>
+  return <Phone night><Top title="RideSafe" /><main className="body"><div className="stack tight"><h1>No rider has this code</h1><p className="muted">{`Code ${code.slice(0, 12)}. It may be typed wrong, or the owner has replaced this sticker.`}</p></div>
     <div className="stack"><a className="btn sos" href="tel:112"><PhoneIcon size={22} aria-hidden /> Someone hurt? Call 112</a><Link className="btn quiet" href="/scan?help=1">Type the vehicle number</Link></div>
     <div className="card"><Row icon={PhoneIcon} title="You can still get help" note="112 works without RideSafe" /><Row icon={ShieldCheck} title="Look for an ID or phone" note="Many phones show emergency contacts when locked" /></div></main></Phone>;
 }

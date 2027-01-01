@@ -1,9 +1,12 @@
+import type { Offer } from "./offers";
 import type { Check } from "./guard";
 import type { Contact, DocKind, Order, PublicRider, Rider, Shop } from "./data";
 /** Every call to the Supabase database goes through here. The publishable key is safe to show; the tables cannot be read with it. */
 const URL_ = process.env.NEXT_PUBLIC_SUPABASE_URL || ""; const KEY = process.env.NEXT_PUBLIC_SUPABASE_KEY || "";
-export type Ask = { id: string; name: string; mobile: string; reason: string; message: string; lat: number | null; lng: number | null; acc: number | null; device?: string; status: "New" | "Seen" | "Done" | "Withdrawn"; told: number; at: string };
-export type MyAsks = { requests: Ask[]; phones: number; family: string[] };
+export type Ask = { id: string; name: string; mobile: string; reason: string; message: string; lat: number | null; lng: number | null; acc: number | null; device?: string; ip?: string | null; session?: string; same?: number; opens?: number; consent?: { location: boolean; withdrawn?: string }; status: "New" | "Seen" | "Done" | "Withdrawn"; told: number; at: string };
+/** Kept for a year, for a police complaint. */
+export type Report = { no: string; note: string; records: Ask[]; hash: string; at: string; owner: string; mobile: string; plate: string; vehicle: string; qr: string };
+export type MyAsks = { requests: Ask[]; reports: Report[]; phones: number; family: string[] };
 export type Found = { code: string; first: string; vehicle: string };
 export type Note = { text: string; photo: string | null; voice: string | null; at: string; first: string; plate: string };
 export type Refused = { error: "wrong" | "locked" };
@@ -19,7 +22,8 @@ export const db = {
   newCode: (key: string) => call<Mine>("replace_code", { p_key: key }),
   shop: () => call<Shop>("shop", {}),
   /** The database works out the price. */
-  order: (key: string, kind: Order["kind"], qty: Record<string, number>, address: string) => call<Mine>("place_order", { p_key: key, p_kind: kind, p_qty: qty, p_address: address }),
+  order: (key: string, kind: Order["kind"], qty: Record<string, number>, address: string, code = "") => call<Mine>("place_order", { p_key: key, p_kind: kind, p_qty: qty, p_address: address, p_code: code }),
+  checkOffer: (code: string, kind: string) => call<Offer | { error: "busy" | "none" }>("check_offer", { p_code: code, p_kind: kind }),
   payRef: (key: string, id: string, ref: string) => call<Mine>("pay_ref", { p_key: key, p_id: id, p_ref: ref }),
   signUp: (key: string, pin: string, rider: Rider, lead: string) => call<Mine>("sign_up", { p_key: key, p_pin: pin, p_data: rider, p_lead: lead }),
   login: (mobile: string, pin: string, key: string) => call<Mine | Refused>("login", { p_mobile: mobile, p_pin: pin, p_key: key }),
@@ -41,7 +45,8 @@ export const db = {
   askStatus: (token: string) => call<{ told: number; status: string } | null>("ask_status", { p_token: token }),
   askWithdraw: (token: string) => call<boolean>("ask_withdraw", { p_token: token }),
   myAsks: (key: string) => call<MyAsks>("my_requests", { p_key: key }),
-  myAsk: (key: string, id: string, what: "Seen" | "Done" | "delete" | "block") => call<MyAsks>("my_request", { p_key: key, p_id: id, p_do: what }),
+  seen: (key: string) => call<MyAsks>("my_request", { p_key: key, p_id: null, p_do: "Seen" }),
+  report: (key: string, ids: string[], note: string) => call<MyAsks>("my_report", { p_key: key, p_ids: ids, p_note: note }),
   savePush: (key: string, s: PushSubscriptionJSON) => call<boolean>("save_push", { p_key: key, p_sub: s }),
   familyLink: (key: string, mobile: string) => call<string>("family_link", { p_key: key, p_mobile: mobile }),
   familyPage: (token: string) => call<{ first: string; plate: string; requests: Ask[] } | null>("family_page", { p_token: token }),

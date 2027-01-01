@@ -10,7 +10,7 @@ export default function Note({ token }: { token: string }) {
   // Some phones only play sound from a file, not from text inside the page.
   useEffect(() => { if (!n?.voice) return; let u = ""; fetch(n.voice).then((r) => r.blob()).then((b) => { u = URL.createObjectURL(b); setVoice(u); }).catch(() => setVoice(n.voice!)); return () => { if (u) URL.revokeObjectURL(u); }; }, [n]);
   return <Phone night><Top title="RideSafe" /><main className="body">{n === undefined ? <div className="stack" role="status"><h1>{fail ? "The message did not load" : "Opening..."}</h1>{fail && <button className="btn quiet" onClick={() => setTries(tries + 1)}>Try again</button>}</div> : n === null ? <div className="stack tight"><h1>This message is no longer here</h1><p className="muted">Photos and voice notes are deleted after 7 days.</p></div> : <>
-    <div className="stack"><Plate n={n.plate} big /><h1>Message about {n.first}&apos;s vehicle</h1><p className="muted">{new Date(n.at).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}</p></div>
+    <div className="stack"><Plate n={n.plate} big /><h1>{`Message about ${n.first}'s vehicle`}</h1><p className="muted">{new Date(n.at).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}</p></div>
     {n.text && <p className="card pad" style={{ overflowWrap: "anywhere" }}>{n.text}</p>}
     {n.voice && <section className="stack"><h2>Voice note</h2>{voice && <audio controls src={voice} style={{ width: "100%" }} />}</section>}
     {/* eslint-disable-next-line @next/next/no-img-element */}

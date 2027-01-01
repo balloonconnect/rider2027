@@ -1,25 +1,29 @@
 "use client";
-import { Send } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { FileText, Send } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import AlertSwitch from "@/components/AlertSwitch";
 import { Biker } from "@/components/Gate";
-import { AskCard } from "@/components/Requests";
-import { Chip, Modal } from "@/components/ui";
+import ReportSheet from "@/components/ReportSheet";
+import { AskCard, when } from "@/components/Requests";
+import { Chip, Field, Row } from "@/components/ui";
 import type { Rider } from "@/lib/data";
-import { db, type MyAsks } from "@/lib/db";
+import { db, type MyAsks, type Report } from "@/lib/db";
 import { useStore } from "@/lib/store";
 import { wa } from "@/lib/util";
 function Inner({ r }: { r: Rider }) {
-  const { key, sample, refresh } = useStore(); const [d, setD] = useState<MyAsks | null>(null); const [fail, setFail] = useState(false); const [busy, setBusy] = useState(false); const [ask, setAsk] = useState<{ id: string; what: "delete" | "block" } | null>(null); const [link, setLink] = useState<Record<string, string>>({});
-  const load = useCallback(async () => { if (!key) return; try { setD(await db.myAsks(key)); setFail(false); } catch { setFail(true); } }, [key]);
+  const { key, sample, refresh } = useStore(); const [d, setD] = useState<MyAsks | null>(null); const [fail, setFail] = useState(false); const [pick, setPick] = useState<string[] | null>(null); const [note, setNote] = useState(""); const [err, setErr] = useState(""); const [busy, setBusy] = useState(false); const [rep, setRep] = useState<Report | null>(null); const fresh = useRef(new Set<string>()); const [link, setLink] = useState<Record<string, string>>({});
+  const load = useCallback(async () => { if (!key) return; try { const x = await db.myAsks(key); const n = x.requests.filter((a) => a.status === "New"); n.forEach((a) => fresh.current.add(a.id)); setD(x); setFail(false); if (n.length) db.seen(key).then(() => refresh()).catch(() => {}); } catch { setFail(true); } }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { load(); const i = setInterval(() => document.visibilityState === "visible" && load(), 20000); return () => clearInterval(i); }, [load]);
   // Links are made first, so WhatsApp opens on the tap.
   const people = r.contacts.map((c) => c.mobile).join(); useEffect(() => { if (!key) return; people.split(",").forEach((m) => db.familyLink(key, m).then((t) => setLink((x) => ({ ...x, [m]: `${location.origin}/family/${t}` }))).catch(() => {})); }, [key, people]);
-  const act = async (id: string, what: "Done" | "delete" | "block") => { setBusy(true); try { setD(await db.myAsk(key, id, what)); refresh().catch(() => {}); } catch { setFail(true); } setBusy(false); };
+  const make = async () => { if (!pick?.length) return setErr("Tick at least one request."); if (note.trim().length < 5) return setErr("Write what happened."); setBusy(true); setErr(""); try { const x = await db.report(key, pick, note); setD(x); setRep(x.reports[0]); setPick(null); setNote(""); } catch (e) { setErr(String(e).includes("too_busy") ? "You made 10 reports today. Try again tomorrow." : "Not saved. Check your internet and try again."); } setBusy(false); };
+  if (rep) return <ReportSheet r={rep} close={() => setRep(null)} />;
   if (sample) return <p className="muted">On a real account, people who ask to reach your family show here, with the time, reason and location if they shared it.</p>;
   return <><section className="stack"><h2>Alerts</h2><p className="muted">Get a phone alert when someone asks to reach you.</p>{d && d.phones > 0 && <p><Chip tone="good">{`On for ${d.phones} phone${d.phones > 1 ? "s" : ""}`}</Chip></p>}<AlertSwitch save={(s) => db.savePush(key, s)} done={load} /></section>
     <section className="stack"><div><h2>Family alerts</h2><p className="small muted">Send each person their private link. They open it and turn on alerts.</p></div><div className="card">{r.contacts.map((c) => <div className="row" key={c.mobile}><span className="t"><span className="strong">{c.name}</span><span className="small muted">{d?.family.includes(c.mobile) ? "Alerts are on" : "Alerts are not on yet"}</span></span>{link[c.mobile] && <a className="callbtn wa" href={wa(c.mobile, `Please open this link and turn on alerts. If someone scans my RideSafe sticker and needs you, your phone will tell you. Keep this link private: ${link[c.mobile]}`)} target="_blank" rel="noopener noreferrer" aria-label={"Send link to " + c.name}><Send size={18} aria-hidden /> Send link</a>}</div>)}</div></section>
-    <section className="stack"><h2>Contact requests</h2>{fail && <p className="panel sos" role="alert">This did not load. Check your internet.</p>}{!d ? <p className="muted" role="status">Opening...</p> : !d.requests.length ? <p className="muted">Nobody has asked yet.</p> : <div className="cards">{d.requests.map((a) => <AskCard key={a.id} a={a} busy={busy} act={(w) => w === "Done" ? act(a.id, w) : setAsk({ id: a.id, what: w })} />)}</div>}</section>
-    {ask && <Modal title={ask.what === "block" ? "Block this person?" : "Delete this request?"} onClose={() => setAsk(null)}><p>{ask.what === "block" ? "Their browser cannot open your page for 30 days. They can still call 112. Our admin is told." : "It cannot be undone."}</p><button className="btn sos" onClick={() => { act(ask.id, ask.what); setAsk(null); }}>{ask.what === "block" ? "Block" : "Delete"}</button><button className="btn quiet" autoFocus onClick={() => setAsk(null)}>Cancel</button></Modal>}</>;
+    <section className="stack"><div><h2>Contact requests</h2><p className="small muted">A record of who asked for your family. It is kept so misuse can be traced, and you cannot change it. If someone misuses it, tell us on WhatsApp and we can block them.</p></div>{fail && <p className="panel sos" role="alert">This did not load. Check your internet.</p>}{!d ? <p className="muted" role="status">Opening...</p> : !d.requests.length ? <p className="muted">Nobody has asked yet.</p> : <div className="cards">{d.requests.map((a) => <AskCard key={a.id} a={a} fresh={fresh.current.has(a.id)} />)}</div>}</section>
+    {!!d?.requests.length && <section className="stack"><div><h2>Incident report</h2><p className="muted">If someone misused your sticker, make a report for your police complaint. It lists the time, mobile number, GPS location and IP address. We keep these records for 1 year.</p></div>
+      {pick ? <><div className="card">{d.requests.map((a) => <label className="row" key={a.id}><input type="checkbox" checked={pick.includes(a.id)} onChange={(e) => { setPick(e.target.checked ? [...pick, a.id] : pick.filter((x) => x !== a.id)); setErr(""); }} /><span className="t"><span className="strong">{a.name}</span><span className="small muted">{`${a.reason}, ${when(a.at)}`}</span></span></label>)}</div><Field label="What happened?" value={note} onChange={(v) => { setNote(v); setErr(""); }} area max={2000} placeholder="They called my family and asked for money." />{err && <p className="panel sos" role="alert">{err}</p>}<button className="btn" disabled={busy} onClick={make}>{busy ? "Saving..." : "Make the report"}</button><button className="btn quiet" onClick={() => { setPick(null); setErr(""); }}>Cancel</button></> : <button className="btn quiet" onClick={() => setPick([])}><FileText size={20} aria-hidden /> Make a police report</button>}
+      {!!d.reports.length && <div className="card">{d.reports.map((x) => <Row key={x.no} icon={FileText} title={x.no} note={`${x.records.length} record${x.records.length > 1 ? "s" : ""}, ${when(x.at)}`} onClick={() => setRep(x)} />)}</div>}</section>}</>;
 }
 export default function Page() { return <Biker title="Contact requests" back="/owner">{(r) => <Inner r={r} />}</Biker>; }

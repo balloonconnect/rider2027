@@ -1,6 +1,6 @@
-/** A random ID for this browser. It is not linked to the phone, and a new one is made every day. */
+/** A random ID for this browser. It is not linked to the phone, and a new one is made every 30 days. */
 export function sessionId(): string {
-  const k = "rs-visit"; try { const s = JSON.parse(localStorage.getItem(k) || "null"); if (s && /^[A-Za-z0-9_-]{22}$/.test(s.id) && Date.now() - s.at < 86400000) return s.id; } catch { /* make a new one */ }
+  const k = "rs-visit"; try { const s = JSON.parse(localStorage.getItem(k) || "null"); if (s && /^[A-Za-z0-9_-]{22}$/.test(s.id) && Date.now() - s.at < 30 * 86400000) return s.id; } catch { /* make a new one */ }
   const id = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(16)))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); memory ||= id; try { localStorage.setItem(k, JSON.stringify({ id, at: Date.now() })); return id; } catch { return memory; }
 }
 let memory = "";

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import QRCode from "qrcode";
 import { useId, useMemo } from "react";
+import { LangPick } from "./Translate";
 import type { Theme } from "@/lib/data";
 
 export function Phone({ theme = "RideSafe", night, lang, wide, side, children }: { theme?: Theme; night?: boolean; lang?: string; wide?: boolean; side?: React.ReactNode; children: React.ReactNode }) {
@@ -11,7 +12,7 @@ export function Phone({ theme = "RideSafe", night, lang, wide, side, children }:
 }
 export function Top({ title, back, onBack, end }: { title: string; back?: string; onBack?: () => void; end?: React.ReactNode }) {
   const ic = <ArrowLeft aria-hidden />;
-  return (<header className="top">{onBack ? <button className="iconbtn" onClick={onBack} aria-label="Back">{ic}</button> : back ? <Link className="iconbtn" href={back} aria-label="Back">{ic}</Link> : <ShieldCheck aria-hidden color="var(--act)" />}<h2>{title}</h2>{end}</header>);
+  return (<header className="top">{onBack ? <button className="iconbtn" onClick={onBack} aria-label="Back">{ic}</button> : back ? <Link className="iconbtn" href={back} aria-label="Back">{ic}</Link> : <ShieldCheck aria-hidden color="var(--act)" />}<h2>{title}</h2>{end}{!usePathname().startsWith("/admin") && <LangPick />}</header>);
 }
 type RowProps = { icon?: LucideIcon; title: string; note?: string; href?: string; onClick?: () => void; end?: React.ReactNode; tone?: string; external?: boolean };
 export function Row({ icon: I, title, note, href, onClick, end, tone, external }: RowProps) {
@@ -68,7 +69,7 @@ export function SideNav({ name }: { name: string }) {
   return <nav className="side owner-side noprint" aria-label="Main menu"><Link href="/" className="title brand"><ShieldCheck color="#FFB020" aria-hidden /> RideSafe</Link>{items.map(([h, l, I]) => <Link key={h} href={h} aria-current={p === h ? "page" : undefined}><I size={20} aria-hidden />{l}</Link>)}<span style={{ flex: 1 }} /><span className="small" style={{ padding: "8px 14px" }}>{name}</span></nav>;
 }
 /** Real-size sticker, in millimetres. */
-export function RealSticker({ kind, url, link, words, navy, plate }: { kind: string; url: string; link: string; words: string; navy?: boolean; plate?: string }) {
+export function RealSticker({ kind, url, link, words, navy }: { kind: string; url: string; link: string; words: string; navy?: boolean }) {
   const ta = /[\u0B80-\u0BFF]/.test(words);
-  return <div className={`st st-${kind} ${navy ? "navy" : ""} ${ta ? "ta" : ""}`}><div className="sq"><QR value={url} /></div>{kind !== "small" && <div className="sw"><b>{words}</b><strong>{ta ? "ஸ்கேன் செய்க" : "Scan me"}</strong>{kind === "helmet" && <em>{plate || "No."}</em>}<span>{link}</span></div>}</div>;
+  return <div className={`st st-${kind} ${navy ? "navy" : ""} ${ta ? "ta" : ""}`}><div className="sq"><QR value={url} /></div>{kind !== "small" && <div className="sw"><b>{words}</b><strong>{ta ? "ஸ்கேன் செய்க" : "Scan me"}</strong><span>{link}</span></div>}</div>;
 }

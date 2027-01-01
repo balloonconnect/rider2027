@@ -1,1 +1,1 @@
-export const SECTIONS = ["overview", "owners", "orders", "requests", "safety", "unfinished", "renewals", "scans", "vehicles", "settings", "languages", "team"] as const;
+export const SECTIONS = ["overview", "owners", "orders", "requests", "safety", "unfinished", "renewals", "plans", "money", "scans", "vehicles", "settings", "languages", "team"] as const;

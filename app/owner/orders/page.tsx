@@ -5,20 +5,21 @@ import { useEffect, useState } from "react";
 import { Biker } from "@/components/Gate";
 import { Chip, Field, QR } from "@/components/ui";
 import type { Order } from "@/lib/data";
+import { accessBy, clock } from "@/lib/offers";
 import { useShop, useStore } from "@/lib/store";
 import { rupees, showDate, wa } from "@/lib/util";
 const TEXT: Record<Order["status"], [string, "good" | "amber" | "off"]> = { "To pay": ["Waiting for payment", "amber"], Paid: ["Payment confirmed", "good"], Printing: ["Printing", "good"], Posted: ["On the way", "good"], Done: ["Done", "off"], Cancelled: ["Cancelled", "off"] };
 function Pay({ o }: { o: Order }) {
   const shop = useShop(); const { payRef } = useStore(); const [ref, setRef] = useState(o.payRef); const [err, setErr] = useState(""); const [busy, setBusy] = useState(false); const [copied, setCopied] = useState(""); const [edit, setEdit] = useState(!o.payRef);
-  if (!shop || shop === "failed") return null;
+  const late = !!o.refAt && accessBy(o.refAt).getTime() < Date.now(); if (!shop || shop === "failed") return null;
   const link = `upi://pay?pa=${encodeURIComponent(shop.upi)}&pn=${encodeURIComponent(shop.payee)}&am=${o.total}.00&cu=INR&tn=${encodeURIComponent(o.id)}`;
   const save = async () => { if (!/^[A-Za-z0-9]{8,35}$/.test(ref.replace(/\s/g, ""))) return setErr("Type the 12-digit UPI reference from your payment app."); setBusy(true); setErr(""); try { await payRef(o.id, ref); setEdit(false); } catch { setErr("That did not save. Check your internet and try again."); } setBusy(false); };
   const help = shop.whatsapp && <a className="btn quiet" href={wa(shop.whatsapp, `RideSafe order ${o.id}, ${rupees(o.total)}.${o.payRef ? ` I have paid. UPI reference ${o.payRef}.` : " I need help with payment."}`)} target="_blank" rel="noopener noreferrer"><MessageCircle size={20} aria-hidden /> {o.payRef ? "Tell us on WhatsApp" : "Get help on WhatsApp"}</a>;
-  if (!edit) return <div className="stack"><div className="panel good"><p><b>Thank you. We are checking your payment.</b><br />UPI reference {o.payRef}. Your plan starts when we confirm it.</p></div>{help}<button className="small" style={{ minHeight: 44, textDecoration: "underline" }} onClick={() => setEdit(true)}>Change the reference</button></div>;
+  if (!edit) return <div className="stack"><div className="panel good"><p><b>{late ? "We are sorry, this is taking longer." : "Thank you. Your access starts within 12 hours."}</b><br />{late ? "Please tell us on WhatsApp so we can check it now." : o.refAt ? `We check the payment by ${clock(accessBy(o.refAt))}.` : "We are checking your payment."} {`UPI reference ${o.payRef}.`}<br />Call 112, family and medical details already work.</p></div>{help}<button className="small" style={{ minHeight: 44, textDecoration: "underline" }} onClick={() => setEdit(true)}>Change the reference</button></div>;
   if (!shop.upi) return <div className="stack"><p>We will contact you about payment.</p>{help}</div>;
-  return <div className="stack wide"><div className="stack tight"><h2>1. Pay {rupees(o.total)}</h2><p className="muted">Check that the name shows as {shop.payee}.</p></div><a className="btn" href={link}>Pay with a UPI app</a>
+  return <div className="stack wide"><div className="stack tight"><h2>{`1. Pay ${rupees(o.total)}`}</h2><p className="muted">{`Check that the name shows as ${shop.payee}.`}</p></div><a className="btn" href={link}>Pay with a UPI app</a>
     <div style={{ background: "#fff", borderRadius: 14, padding: 12, width: 220, margin: "0 auto" }}><QR value={link} /></div><p className="small muted center">On a computer? Scan this with your UPI app.</p>
-    <button className="btn quiet" onClick={async () => { try { await navigator.clipboard.writeText(shop.upi); setCopied("Copied."); } catch { setCopied(shop.upi); } }}>Copy UPI ID: {shop.upi}</button>{copied && <p role="status" className="small center">{copied}</p>}
+    <button className="btn quiet" onClick={async () => { try { await navigator.clipboard.writeText(shop.upi); setCopied("Copied."); } catch { setCopied(shop.upi); } }}>{`Copy UPI ID: ${shop.upi}`}</button>{copied && <p role="status" className="small center">{copied}</p>}
     <div className="stack"><h2>2. Tell us you paid</h2><Field label="UPI reference (UTR) from your payment app" value={ref} onChange={(v) => { setRef(v); setErr(""); }} error={err} max={40} inputMode="text" autoComplete="off" /><button className="btn" disabled={busy} onClick={save}>{busy ? "Saving..." : "I have paid"}</button></div>{help}</div>;
 }
 export default function Page() {
@@ -26,7 +27,7 @@ export default function Page() {
   useEffect(() => { setFresh(new URLSearchParams(location.search).has("new")); }, []);
   const again = async () => { setBusy(true); try { await refresh(); } catch { /* the saved copy stays on screen */ } setBusy(false); };
   return <Biker title="My orders" back="/owner" end={<button className="iconbtn" aria-label="Refresh" disabled={busy} onClick={again}><RefreshCw size={22} aria-hidden /></button>}>{() => <>
-    {fresh && <div className="panel good"><p><b>Your page is ready.</b><br />Pay below and we will post your stickers.</p></div>}
+    {fresh && <div className="panel good"><p><b>Your page is ready.</b><br />Pay below. Your access starts within 12 hours, and we post your stickers.</p></div>}
     {!orders.length && <div className="stack"><p className="muted">No orders yet.</p><Link className="btn" href="/owner/shop">Order stickers</Link></div>}
-    {orders.map((o) => <section className="card pad stack" key={o.id}><div className="split"><Chip tone={TEXT[o.status][1]}>{o.status === "To pay" && o.payRef ? "Checking payment" : TEXT[o.status][0]}</Chip><span className="title">{rupees(o.total)}</span></div><div><p className="strong">{o.items}</p><p className="small muted">{o.id}, {showDate(o.at)}</p>{o.address && o.kind !== "renew" && <p className="small muted">To: {o.address}</p>}{o.tracking && <p className="small">Courier: {o.tracking}</p>}</div>{o.status === "To pay" && <Pay key={o.payRef} o={o} />}</section>)}</>}</Biker>;
+    {orders.map((o) => <section className="card pad stack" key={o.id}><div className="split"><Chip tone={TEXT[o.status][1]}>{o.status === "To pay" && o.payRef ? "Checking payment" : TEXT[o.status][0]}</Chip><span className="title">{rupees(o.total)}</span></div><div><p className="strong">{o.items}</p><p className="small muted">{o.id}, {showDate(o.at)}</p>{!!o.discount && <p className="small" style={{ color: "var(--good-text)" }}>{`${o.offer}: you saved ${rupees(o.discount)}`}</p>}{o.address && o.kind !== "renew" && <p className="small muted">{`To: ${o.address}`}</p>}{o.tracking && <p className="small">{`Courier: ${o.tracking}`}</p>}</div>{o.status === "To pay" && <Pay key={o.payRef} o={o} />}</section>)}</>}</Biker>;
 }

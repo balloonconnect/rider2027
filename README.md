@@ -9,7 +9,9 @@ QR stickers for helmet, bike and car. Anyone can scan one to call 112 and the ri
 | QR scan page | `/scan` (every sticker has this QR, the helper types the number plate) |
 | One owner's page | `/CODE`, for example `/7K4P2M` |
 | Package page | `/owner/plan` |
-| Admin | `/admin` |
+| Contact requests and police report | `/owner/requests` |
+| A family contact's private page | `/family/TOKEN` |
+| Admin | `/admin` (plans and offers at `/admin/plans`, income and expenses at `/admin/money`) |
 
 ## Run it
 
@@ -35,7 +37,7 @@ npm run dev
 
 ## Orders and payment
 
-- The owner sets the UPI ID, WhatsApp number and prices in **Admin, Shop settings**, then opens orders. Orders are closed until then.
+- The owner sets the UPI ID, WhatsApp number and in **Admin, Shop settings**, prices and offers in **Plans and offers**, then opens orders. Orders are closed until then.
 - Customers pay by UPI and type the reference. The owner checks it in their bank app and marks the order Paid. That starts or extends the plan by one year. There is no automatic payment check.
 - Prices are worked out in the database, never on the phone.
 - **Print stickers** on an order makes an A4 sheet at real size.
@@ -44,4 +46,4 @@ npm run dev
 
 - Move Supabase and Vercel to paid plans before selling.
 - Have the privacy policy, terms, first-aid tips and Tamil wording checked.
-- Checking mobile numbers by SMS, automatic payment checks, coupons, family plans and company orders are not built.
+- Checking mobile numbers by SMS, automatic payment checks, family plans and company orders are not built.
