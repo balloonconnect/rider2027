@@ -49,7 +49,7 @@ button{cursor:pointer;border:0;background:none}
 .card{background:var(--surface);border-radius:20px;overflow:hidden}
 .card.pad{padding:18px 16px}
 .row{display:flex;align-items:center;gap:14px;width:100%;padding:14px 16px;text-align:left;min-height:60px}
-.row+.row,.card>.line{border-top:1px solid var(--line)}
+.row+.row,.line+.line{border-top:1px solid var(--line)}
 .row .t{flex:1;min-width:0;overflow-wrap:anywhere}.row .t>.strong,.row .t>.small,.row .t>.muted{display:block}
 .row svg{flex:none}
 .btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:56px;padding:12px 20px;border-radius:14px;font-weight:600;background:var(--act);color:var(--on-act);text-align:center}
@@ -124,6 +124,29 @@ td{padding:12px 16px;border-top:1px solid var(--line);vertical-align:middle}td .
 td:first-child{font-weight:600}
 .cols{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:24px;align-items:start}
 .search{min-height:42px;border-radius:10px;border:1px solid var(--muted);padding:8px 14px;background:var(--surface);width:280px;max-width:100%}
-@media(max-width:900px){.admin{flex-direction:column}.side{width:auto;height:auto;position:static;flex-direction:row;overflow-x:auto;padding:10px}.side a{white-space:nowrap}.side .grow,.side .who{display:none}.main{padding:20px 16px 40px}.cols{grid-template-columns:minmax(0,1fr)}}
+.split{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.status{width:130px;font-weight:500}.phone-only,.tabs{display:none}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.tiles a{background:var(--surface);border-radius:20px;padding:16px;display:flex;flex-direction:column;gap:2px;min-height:88px}
+.nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:13px;line-height:18px;font-weight:500;color:var(--muted);padding:0}
+.nav button span{padding:4px 16px;border-radius:99px;display:block;height:30px}.nav button[aria-current]{color:var(--act)}.nav button[aria-current] span{background:var(--act-soft)}
+.nav a span{position:relative}.nav a b{position:absolute;top:-3px;right:2px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:var(--amber);color:#12183A;font-size:12px;line-height:20px;text-align:center}
+.sheetback{place-items:end center;padding:0}.sheet{background:var(--surface);width:100%;max-width:560px;border-radius:20px 20px 0 0;padding:16px 20px calc(20px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:16px;max-height:90dvh;overflow:auto}
+.sheet .inset{background:var(--page);overflow:visible}.sheet .row[aria-current]{background:var(--act-soft)}
+/* Phones and small tablets: bottom bar instead of the side menu. */
+@media(max-width:900px){
+  .side{display:none}.tabs{display:flex;position:fixed;left:0;right:0;z-index:10}
+  .main{padding:0 16px calc(104px + env(safe-area-inset-bottom));gap:20px}.main h1{font-size:28px;line-height:34px}
+  .bar{position:sticky;top:0;z-index:5;background:#F2F4FA;margin:0 -16px;padding:12px 16px}.bar>:first-child{min-width:0}
+  .btn.refresh{width:48px;min-height:48px;padding:0}.refresh span{display:none}
+  .bar .search{order:3;width:100%;min-height:48px;font-size:16px}
+}
+@media(max-width:700px){
+  .wide-only{display:none}.phone-only{display:block}.tiles{grid-template-columns:1fr 1fr}
+  .status{width:100%;min-height:48px;font-size:16px}
+  .stackable table,.stackable tbody,.stackable tr,.stackable td{display:block}.stackable thead{display:none}
+  .stackable tr{padding:12px 16px}.stackable tr+tr{border-top:1px solid var(--line)}
+  .stackable td{display:flex;justify-content:space-between;align-items:center;gap:16px;border:0;padding:4px 0;text-align:right}.stackable td::before{content:attr(data-label);font-weight:400;color:var(--muted);text-align:left}
+  .stackable td:first-child{font-size:16px;line-height:24px;text-align:left}.stackable td:first-child::before{content:none}
+}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 @media print{.noprint{display:none!important}.phone{background:#fff}}
