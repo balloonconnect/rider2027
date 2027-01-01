@@ -1,5 +1,6 @@
 "use client";
-import { ArrowLeft, ChevronRight, CircleUserRound, Eye, FileText, House, MapPin, Package, QrCode, ShieldCheck, ShoppingBag, Wrench, type LucideIcon } from "lucide-react";
+import { Logo, Mark } from "./Logo";
+import { ArrowLeft, ChevronRight, CircleUserRound, Eye, FileText, House, MapPin, Package, QrCode, ShoppingBag, Wrench, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import QRCode from "qrcode";
@@ -12,7 +13,7 @@ export function Phone({ theme = "RideSafe", night, lang, wide, side, children }:
 }
 export function Top({ title, back, onBack, end }: { title: string; back?: string; onBack?: () => void; end?: React.ReactNode }) {
   const ic = <ArrowLeft aria-hidden />;
-  return (<header className="top">{onBack ? <button className="iconbtn" onClick={onBack} aria-label="Back">{ic}</button> : back ? <Link className="iconbtn" href={back} aria-label="Back">{ic}</Link> : <ShieldCheck aria-hidden color="var(--act)" />}<h2>{title}</h2>{end}{!usePathname().startsWith("/admin") && <LangPick />}</header>);
+  return (<header className="top">{onBack ? <button className="iconbtn" onClick={onBack} aria-label="Back">{ic}</button> : back ? <Link className="iconbtn" href={back} aria-label="Back">{ic}</Link> : <Mark size={30} colour="var(--ink)" />}<h2>{title}</h2>{end}{!usePathname().startsWith("/admin") && <LangPick />}</header>);
 }
 type RowProps = { icon?: LucideIcon; title: string; note?: string; href?: string; onClick?: () => void; end?: React.ReactNode; tone?: string; external?: boolean };
 export function Row({ icon: I, title, note, href, onClick, end, tone, external }: RowProps) {
@@ -66,7 +67,7 @@ export function Modal({ title, children, onClose }: { title: string; children: R
 export function SideNav({ name }: { name: string }) {
   const p = usePathname();
   const items: [string, string, LucideIcon][] = [["/owner", "Home", House], ["/owner/sticker", "My sticker", QrCode], ["/owner/documents", "Documents", FileText], ["/owner/privacy", "Privacy", Eye], ["/owner/service", "Service", Wrench], ["/owner/ride", "Ride message", MapPin], ["/owner/orders", "My orders", Package], ["/owner/shop", "Order stickers", ShoppingBag], ["/owner/account", "Account", CircleUserRound]];
-  return <nav className="side owner-side noprint" aria-label="Main menu"><Link href="/" className="title brand"><ShieldCheck color="#FFB020" aria-hidden /> RideSafe</Link>{items.map(([h, l, I]) => <Link key={h} href={h} aria-current={p === h ? "page" : undefined}><I size={20} aria-hidden />{l}</Link>)}<span style={{ flex: 1 }} /><span className="small" style={{ padding: "8px 14px" }}>{name}</span></nav>;
+  return <nav className="side owner-side noprint" aria-label="Main menu"><Link href="/" className="title brand"><Logo on="dark" width={168} /></Link>{items.map(([h, l, I]) => <Link key={h} href={h} aria-current={p === h ? "page" : undefined}><I size={20} aria-hidden />{l}</Link>)}<span style={{ flex: 1 }} /><span className="small" style={{ padding: "8px 14px" }}>{name}</span></nav>;
 }
 /** Real-size sticker, in millimetres. */
 export function RealSticker({ kind, url, link, words, navy }: { kind: string; url: string; link: string; words: string; navy?: boolean }) {

@@ -1,4 +1,5 @@
 "use client";
+import { Logo, Mark } from "./Logo";
 import { Bike, CalendarClock, Download, HandCoins, Languages, LayoutDashboard, LogOut, Menu, MessageCircle, Package, Phone as PhoneIcon, Plus, Printer, QrCode, RefreshCw, Settings as Cog, ShieldCheck, Trash2, UserCog, Tag, UserRoundPen, Users, Wallet, X, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -53,7 +54,7 @@ export default function Admin({ section }: { section: string }) {
   useEffect(() => { if (step !== "in") return; const t = setInterval(() => { if (document.visibilityState === "visible") load().catch(() => {}); }, 30000); return () => clearInterval(t); }, [step, load]);
   const out = async () => { await auth().auth.signOut({ scope: "local" }); last = null; setData(null); setStep("out"); };
   if (step === "in" && data) return <Panel section={section} data={data} email={email} reload={load} out={out} />;
-  return <Phone><Top title="RideSafe admin" back="/" /><main className="body"><div className="stack tight" role="status"><ShieldCheck size={40} color="var(--act)" aria-hidden />
+  return <Phone><Top title="RideSafe admin" back="/" /><main className="body"><div className="stack tight" role="status"><Mark size={48} colour="var(--act)" />
     <h1>{step === "opening" ? "Opening..." : step === "denied" ? "This account cannot open admin" : step === "failed" ? "Admin did not load" : "Sign in"}</h1>
     <p className="muted">{step === "denied" ? `You signed in as ${email}. Use the owner's Google account.` : step === "failed" ? "Check your internet and try again." : step === "out" ? "Only the owner's Google account can open this." : ""}</p></div>
     {msg && <p className="panel sos" role="alert">{msg}</p>}
@@ -82,7 +83,7 @@ function Panel({ section, data, email, reload, out }: { section: string; data: A
   const editing = open || adding;
   const toPrint = orders.find((o) => o.id === print); if (print === "blank") return <PrintSheet o={{ id: "Common stickers", name: "", plate: "", code: "", words: "", colour: "amber", qty: {} } as unknown as AdminOrder} close={() => setPrint("")} />; if (toPrint) return <PrintSheet o={toPrint} close={() => setPrint("")} />;
   return <><div className="admin">
-    <nav className="side" aria-label="Admin"><p className="title grow" style={{ flex: "none", color: "#fff", display: "flex", gap: 10, padding: "4px 12px 20px" }}><ShieldCheck color="#FFB020" aria-hidden /> RideSafe</p>{NAV.map(([k, l, I]) => <Link key={k} href={link(k)} aria-current={section === k ? "page" : undefined}><I size={20} aria-hidden />{l}</Link>)}
+    <nav className="side" aria-label="Admin"><p className="title grow" style={{ flex: "none", color: "#fff", display: "flex", gap: 10, padding: "4px 12px 20px" }}><Logo on="dark" width={168} /></p>{NAV.map(([k, l, I]) => <Link key={k} href={link(k)} aria-current={section === k ? "page" : undefined}><I size={20} aria-hidden />{l}</Link>)}
       <span className="grow" style={{ flex: 1 }} /><span className="who small" style={{ padding: "8px 14px", overflowWrap: "anywhere" }}>{email}</span><button onClick={out} style={{ display: "flex", alignItems: "center", gap: 12, minHeight: 44, padding: "0 14px", color: "#fff", whiteSpace: "nowrap" }}><LogOut size={20} aria-hidden /> Sign out</button></nav>
     <main className="main">{editing ? <OwnerEditor key={open || "new"} id={open || null} start={adding || undefined} shop={data.settings} plans={biz?.plans.filter((p) => p.on) || []} reload={reload} close={(m) => { setOpen(""); setAdding(null); setMsg(m || ""); window.scrollTo(0, 0); }} /> : <><div className="bar"><h1>{title}</h1>{["owners", "orders"].includes(section) && <input className="search" type="search" aria-label="Search" placeholder="Search name, plate or code" value={q} onChange={(e) => setQ(e.target.value)} />}{section === "owners" && <button className="btn mini refresh" aria-label="Add owner" onClick={() => setAdding({})}><Plus size={18} aria-hidden /><span>Add owner</span></button>}{["owners", "orders", "unfinished"].includes(section) && <button className="btn mini plain refresh" aria-label="Download as a spreadsheet" onClick={csv}><Download size={18} aria-hidden /><span>Download</span></button>}<button className="btn mini plain refresh" disabled={busy} aria-label="Refresh" onClick={() => act(async () => { await Promise.all([loadSafe(), loadBiz()]); })}><RefreshCw size={18} aria-hidden /><span>Refresh</span></button></div>
       {err && <p className="panel sos" role="alert">{err}</p>}{msg && <p className="panel good" role="status">{msg}</p>}

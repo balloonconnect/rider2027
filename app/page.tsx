@@ -1,4 +1,5 @@
-import { Check, LogIn, Phone as PhoneIcon, ShieldCheck, ShoppingBag } from "lucide-react";
+import { Logo } from "@/components/Logo";
+import { Check, LogIn, Phone as PhoneIcon, ShoppingBag } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import Price, { HeroPrice, Promo } from "@/components/Price";
@@ -18,10 +19,10 @@ const HOST = process.env.VERCEL_PROJECT_PRODUCTION_URL || "ridesafe.com";
 export default function Landing() {
   const url = commonQR(HOST), link = HOST;
   return <div className="lp"><Promo />
-    <header className="lp-top"><div className="lp-in"><Link href="/" className="brand title"><ShieldCheck aria-hidden /> RideSafe</Link><nav aria-label="Main"><a href="#how">How it works</a><a href="#features">Features</a><a href="#stickers">Stickers</a><a href="#price">Price</a></nav><SiteLang /><Link className="btn mini clear" href="/owner"><LogIn size={18} aria-hidden /> Owner login</Link><Link className="btn mini ink buytop" href="/buy">Buy stickers</Link></div></header>
+    <header className="lp-top"><div className="lp-in"><Link href="/" className="brand title"><Logo on="amber" /></Link><nav aria-label="Main"><a href="#how">How it works</a><a href="#features">Features</a><a href="#stickers">Stickers</a><a href="#price">Price</a></nav><SiteLang /><Link className="btn mini clear" href="/owner"><LogIn size={18} aria-hidden /> Owner login</Link><Link className="btn mini ink buytop" href="/buy">Buy stickers</Link></div></header>
     <main>
       <section className="lp-hero"><div className="lp-in"><div className="words"><h1>One scan calls your family</h1><p className="lede">A QR sticker for your helmet, bike and car. If you are hurt, anyone can scan it and call 112 and your family. No app needed.</p><div className="lp-cta"><Link className="btn ink" href="/buy"><ShoppingBag size={20} aria-hidden /> Buy my stickers</Link><Link className="btn clear" href={"/s/" + SAMPLE_CODE + "?open=1"}>See what a helper sees</Link></div><HeroPrice /></div>
-        <div className="shot"><div className="lp-phone"><Image src="/helper-page.png" alt="The page a helper sees, with large Call 112 and Contact the family buttons" width={780} height={1560} priority sizes="(max-width: 700px) 62vw, 300px" /></div><div className="stuck"><RealSticker kind="helmet" url={url} link={link} words="Rider hurt?" navy /></div></div></div></section>
+        <div className="shot"><div className="lp-phone"><Image src="/helper-view.png" alt="The page a helper sees, with large Call 112 and Contact the family buttons" width={780} height={1560} priority sizes="(max-width: 700px) 62vw, 300px" /></div><div className="stuck"><RealSticker kind="helmet" url={url} link={link} words="Rider hurt?" navy /></div></div></div></section>
       <section className="lp-in lp-sec" id="how"><h2>How it works</h2><ol className="lp-steps">{[["Add your details", "Family contacts, blood group, insurance and documents. About 5 minutes."], ["Stick it on", "Pay by UPI. Your access starts within 12 hours and we post your stickers."], ["Someone scans it", "They type your vehicle number, call 112 and reach your family."]].map(([a, b]) => <li key={a}><h3>{a}</h3><p>{b}</p></li>)}</ol></section>
       <section className="lp-ink"><div className="lp-in lp-two"><div className="stack"><h2>What a helper sees</h2><p>You choose every line. Hidden details never leave our database.</p><Link className="btn amber" href={"/s/" + SAMPLE_CODE + "?open=1"}><PhoneIcon size={20} aria-hidden /> Open the sample page</Link></div><ul>{SEES.map(([a, b]) => <li key={a}><strong>{a}</strong><span>{b}</span></li>)}</ul></div></section>
       <section className="lp-in lp-sec" id="features"><h2>Everything you get</h2>{ALL.map(([a, b, l]) => <div className="lp-group" key={a}><div><h3>{a}</h3><p>{b}</p></div><ul>{l.map(([x, y]) => <li key={x}><strong>{x}</strong><span>{y}</span></li>)}</ul></div>)}</section>
@@ -30,5 +31,5 @@ export default function Landing() {
       <section className="lp-in lp-doors" aria-label="Get started"><Link href="/buy" className="door new"><ShoppingBag size={28} aria-hidden /><h2>New here?</h2><p>Add your details and buy your stickers.</p><span className="btn ink">Buy my stickers</span></Link><Link href="/owner" className="door"><LogIn size={28} aria-hidden /><h2>Already have RideSafe?</h2><p>Log in with your mobile number and PIN.</p><span className="btn">Owner login</span></Link></section>
       <section className="lp-in lp-sec"><h2>Questions</h2><div className="lp-qa">{QA.map(([a, b]) => <div key={a}><h3>{a}</h3><p>{b}</p></div>)}</div></section>
     </main>
-    <footer className="lp-foot"><div className="lp-in"><span className="brand"><ShieldCheck aria-hidden size={20} /> RideSafe</span><Link href="/scan?help=1">Found a sticker? Type the vehicle number</Link><Link href="/privacy">Privacy</Link><Link href="/terms">Terms and refunds</Link></div></footer></div>;
+    <footer className="lp-foot"><div className="lp-in"><span className="brand"><Logo on="dark" width={180} /></span><Link href="/scan?help=1">Found a sticker? Type the vehicle number</Link><Link href="/privacy">Privacy</Link><Link href="/terms">Terms and refunds</Link></div></footer></div>;
 }
