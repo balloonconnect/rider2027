@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { SAMPLE, SAMPLE_CODE } from "@/lib/data";
 import { db, type Found } from "@/lib/db";
+import { sessionId } from "@/lib/guard";
 import { makeT, type Lang } from "@/lib/i18n";
 import { Phone, Plate, Row, Top } from "./ui";
 
@@ -17,6 +18,7 @@ export function Gateway({ lang, setLang, plate, sample, onHelp }: { lang: Lang; 
   return <Phone night lang={lang}>{sample && <div className="banner">Sample page. Nothing here makes a real call.</div>}<Top title="RideSafe" end={<LangPick lang={lang} set={setLang} />} /><main className="body"><div className="stack">{plate && <Plate n={plate} big />}<h1>{t("gTitle")}</h1></div>
     <div className="stack wide"><button className="gate sos" onClick={onHelp}><Siren size={32} aria-hidden /><span><b>{t("gHelp")}</b><span>{t("gHelpD")}</span></span></button>
       <Link className="gate" href="/owner"><CircleUserRound size={32} aria-hidden /><span><b>{t("gOwner")}</b><span>{t("gOwnerD")}</span></span></Link></div>
+    <p className="small muted">{t("gNote")} <Link href="/privacy" style={{ textDecoration: "underline" }}>{t("aPriv")}</Link></p>
     <div className="foot"><a className="btn quiet" href="tel:112" style={{ color: "var(--sos-text)", background: "var(--sos-soft)" }}><PhoneIcon size={22} aria-hidden /> {t("g112")}</a></div></main></Phone>;
 }
 /** The common QR opens this. Every sticker is the same, so the helper types the number plate. */
@@ -29,8 +31,8 @@ export default function Scan({ help = false }: { help?: boolean }) {
     e.preventDefault(); const q = v.toUpperCase().replace(/[^A-Z0-9]/g, ""); setMany([]); if (q.length < 5) return setErr(t("pShort"));
     if (q === SAMPLE.plate.replace(/\s/g, "")) return open(SAMPLE_CODE); setBusy(true); setErr("");
     try {
-      const x = await db.findPlate(q); if (!Array.isArray(x)) setErr(t("pBusy")); else if (x.length === 1) return open(x[0].code); else if (x.length) setMany(x);
-      else if (/^[A-HJ-NP-Z2-9]{6}$/.test(q) && await db.scan(q)) return open(q); else setErr(t("pNone"));
+      const x = await db.findPlate(q, sessionId()); if (!Array.isArray(x)) setErr(x.error === "blocked" ? t("blocked") : t("pBusy")); else if (x.length === 1) return open(x[0].code); else if (x.length) setMany(x);
+      else if (/^[A-HJ-NP-Z2-9]{6}$/.test(q)) return open(q); else setErr(t("pNone"));
     } catch { setErr(t("pNet")); } setBusy(false);
   };
   if (!step) return <Gateway lang={lang} setLang={setLang} onHelp={() => setStep(true)} />;

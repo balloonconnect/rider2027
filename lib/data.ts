@@ -22,7 +22,7 @@ export type Rider = {
   plate: string; kind: "bike" | "car"; brand: string; model: string; colour: string; theme: Theme;
   insurer: string; insuranceEnds: string; pollutionEnds: string;
   contacts: Contact[]; blood: string; allergies: string; medicines: string; conditions: string;
-  health: Health | null; privacy: Privacy; docs: Docs; hasPin?: boolean; planOff?: boolean; policeCode?: string; notes?: { token: string; at: string; text: string; photo: boolean; voice: boolean }[]; docViews?: { name: string; badge: string; at: string }[];
+  health: Health | null; privacy: Privacy; docs: Docs; hasPin?: boolean; planOff?: boolean; newAsks?: number; policeCode?: string; notes?: { token: string; at: string; text: string; photo: boolean; voice: boolean }[]; docViews?: { name: string; badge: string; at: string }[];
   service: { km: string; date: string; history: ServiceEntry[] };
   /** Birth date and the day the vehicle was bought. Both optional, never shown to strangers. */
   dob?: string; bought?: string;
@@ -40,7 +40,7 @@ export const PRIVACY: Privacy = {
   photo: true, social: true, mobile: true, email: false, fullName: true, area: false, age: false,
 };
 
-export type Shop = { open: boolean; business: string; upi: string; payee: string; whatsapp: string; email: string; promo: string; trial?: boolean; catalog: Catalog | null; prices: { plan: number; renew: number; helmet: number; bike: number; car: number; small: number } };
+export type Shop = { open: boolean; business: string; upi: string; payee: string; whatsapp: string; email: string; promo: string; trial?: boolean; reveal?: boolean; keepDays?: number; catalog: Catalog | null; prices: { plan: number; renew: number; helmet: number; bike: number; car: number; small: number } };
 
 export const SIZES = { helmet: "62 × 30 mm", bike: "42 × 60 mm", car: "86 × 42 mm", small: "25 mm" };
 
@@ -120,7 +120,7 @@ export const planOver = (r: Rider) => !!r.planOff || (!!r.planEnds && r.planEnds
 
 /** What a stranger may see. Everything the rider hides is removed here, before it is shown or shared. */
 export type PublicRider = {
-  code: string; name: string; first: string; photo?: string; plate: string; vehicle: string; theme: Theme;
+  asked?: string | null; code: string; name: string; first: string; photo?: string; plate: string; vehicle: string; theme: Theme;
   contacts: Contact[]; blood: string; allergies: string; medicines: string; conditions: string; health: Health | null;
   mobile: string; showMobile: boolean; canMessage: boolean; email: string; instagram: string; facebook: string; link: string; area: string;
   age?: number | null; insuranceEnds: string; docs: { kind: DocKind; link: string }[]; police: boolean; ended: boolean; stolen: boolean; stopped: boolean;

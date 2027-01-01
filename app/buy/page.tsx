@@ -1,5 +1,5 @@
 "use client";
-import { Check, MessageCircle } from "lucide-react";
+import { Check, MessageCircle, Plus, ShoppingBag } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -15,11 +15,12 @@ const STEPS = [
   ["Who should we call?", "Add at least one person. Two or three is better."], ["Medical details", "All optional. They help a doctor treat you faster."], ["More about you", "All optional. You choose later what strangers can see."], ["Check and finish", ""],
 ];
 export default function Buy() {
-  const { ready, rider, sample, create } = useStore(); const go = useRouter(); const shop = useShop(); const info = shop && shop !== "failed" ? shop : null; const selling = !!info?.open;
+  const { ready, rider, sample, create, online } = useStore(); const [fresh, setFresh] = useState(false); const go = useRouter(); const shop = useShop(); const info = shop && shop !== "failed" ? shop : null; const selling = !!info?.open;
   const [i, setI] = useState(0); const [r, setR] = useState<Rider>(() => structuredClone(BLANK)); const [pin, setPin] = useState(""); const [e, setE] = useState<Errors>({}); const [busy, setBusy] = useState(false); const [fail, setFail] = useState(""); const [used, setUsed] = useState(false); const [ok, setOk] = useState(false); const lead = useRef("");
   const set = (p: Partial<Rider>) => { setR((x) => ({ ...x, ...p })); setE({}); setUsed(false); };
   useEffect(() => { window.scrollTo(0, 0); }, [i]);
-  if (ready && rider && !sample && !ok) return <Phone theme={rider.theme} night><Top title="RideSafe" back="/" /><main className="body"><div className="stack tight"><h1>You are already logged in</h1><p className="muted">{rider.name}, {rider.plate}</p></div><Link className="btn" href="/owner">Open my account</Link><p className="small muted center">For another vehicle, log out first and use a different mobile number.</p></main></Phone>;
+  if (ready && rider && !sample && !ok && !fresh) return <Phone theme={rider.theme} night><Top title="RideSafe" back="/" /><main className="body"><div className="stack tight"><h1>You are already logged in</h1><p className="muted">{rider.name}, {rider.plate}</p></div><div className="stack"><button className="btn" disabled={!rider.hasPin || !online} onClick={() => setFresh(true)}><Plus size={20} aria-hidden /> Buy for a new vehicle</button><Link className="btn quiet" href="/owner/shop"><ShoppingBag size={20} aria-hidden /> More stickers for {rider.plate}</Link><Link className="btn quiet" href="/owner">Open my account</Link></div>
+    {!rider.hasPin ? <div className="panel amber" style={{ flexDirection: "column" }}><p><b>Create a PIN for {rider.plate} first.</b> You need it to come back to this account.</p><Link className="btn mini" href="/owner/account?pin=1">Create PIN</Link></div> : <p className="small muted">A new vehicle needs a different mobile number. This phone then switches to the new account. Log in with your number and PIN to come back to {rider.plate}.</p>}</main></Phone>;
   /** Lets the team see who started, so they can help. Returns true when the number already has an account. */
   const saveLead = async (x: Rider, step: string) => { lead.current ||= crypto.randomUUID(); return (await db.lead(lead.current, { name: x.name, mobile: mobile10(x.mobile), plate: cleanPlate(x.plate), vehicle: [x.brand, x.model, x.colour].filter(Boolean).join(" "), step })).used; };
   const next = async () => {
@@ -33,7 +34,7 @@ export default function Buy() {
     catch (er2) { setBusy(false); setOk(false); const m = String(er2); if (m.includes("weak_pin")) { setI(0); setE({ pin: "That PIN is too easy to guess. Choose another." }); } else if (m.includes("mobile_used")) { setI(0); setUsed(true); } else setFail("We could not save your details. Check your internet and try again. Nothing you typed is lost."); }
   };
   const f = { r, set, e }; const car = r.kind === "car"; const items = car ? "2 car stickers" : "1 helmet and 1 bike sticker";
-  return <Phone theme={r.theme} night wide><Top title={`Step ${i + 1} of 7`} back={i ? undefined : "/"} onBack={i ? () => { setI(i - 1); setE({}); } : undefined} end={<Link className="btn quiet mini" href="/owner">Owner login</Link>} /><main className="body checkout">
+  return <Phone theme={r.theme} night wide><Top title={`Step ${i + 1} of 7`} back={i || fresh ? undefined : "/"} onBack={i ? () => { setI(i - 1); setE({}); } : fresh ? () => setFresh(false) : undefined} end={<Link className="btn quiet mini" href="/owner">Owner login</Link>} /><main className="body checkout">
     <div className="stack" style={{ gap: 24 }}><div className="bars" aria-hidden>{STEPS.map((_, k) => <i key={k} className={k <= i ? "on" : ""} />)}</div><div className="stack tight"><h1>{STEPS[i][0]}</h1><p className="muted">{STEPS[i][1]}</p></div>
       {i === 0 && <><AboutForm {...f} part="basic" /><Pin label="Choose a 6-digit PIN" value={pin} onChange={(v) => { setPin(v); setE({}); }} error={e.pin} fresh />{used && <div className="panel amber" role="alert" style={{ flexDirection: "column" }}><p><b>This mobile number already has an account.</b><br />Log in with your PIN, or use a different number.</p><Link className="btn mini" href="/owner">Log in</Link></div>}<p className="small muted">When you continue, we save your name, number and vehicle so our team can help if you get stuck. See our <Link href="/privacy" style={{ textDecoration: "underline" }}>privacy policy</Link>.</p></>}
       {i === 1 && <PlateForm {...f} />}{i === 2 && <><VehicleForm {...f} />{r.model && <section className="stack"><h2>Vehicle insurance</h2><PapersForm {...f} short /></section>}</>}{i === 3 && <ContactsForm {...f} />}{i === 4 && <MedicalForm {...f} />}{i === 5 && <AboutForm {...f} part="extra" />}

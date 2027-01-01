@@ -22,6 +22,7 @@ const config: NextConfig = {
       },
       { source: "/s/:path*", headers: [noIndex] },
       { source: "/m/:path*", headers: [noIndex] },
+      { source: "/family/:path*", headers: [noIndex] },
       { source: "/owner/:path*", headers: [noIndex] },
       // Google's sign-in button needs to see which site it is on.
       { source: "/admin/:path*", headers: [noIndex, { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" }] },

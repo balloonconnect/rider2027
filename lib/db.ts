@@ -1,6 +1,9 @@
-import type { DocKind, Order, PublicRider, Rider, Shop } from "./data";
+import type { Check } from "./guard";
+import type { Contact, DocKind, Order, PublicRider, Rider, Shop } from "./data";
 /** Every call to the Supabase database goes through here. The publishable key is safe to show; the tables cannot be read with it. */
 const URL_ = process.env.NEXT_PUBLIC_SUPABASE_URL || ""; const KEY = process.env.NEXT_PUBLIC_SUPABASE_KEY || "";
+export type Ask = { id: string; name: string; mobile: string; reason: string; message: string; lat: number | null; lng: number | null; acc: number | null; device?: string; status: "New" | "Seen" | "Done" | "Withdrawn"; told: number; at: string };
+export type MyAsks = { requests: Ask[]; phones: number; family: string[] };
 export type Found = { code: string; first: string; vehicle: string };
 export type Note = { text: string; photo: string | null; voice: string | null; at: string; first: string; plate: string };
 export type Refused = { error: "wrong" | "locked" };
@@ -26,14 +29,23 @@ export const db = {
   lead: (id: string, d: { name: string; mobile: string; plate: string; vehicle: string; step: string }) => call<{ used: boolean }>("save_lead", { p_id: id, p_data: d }),
   police: (code: string, pin: string, name: string, badge: string) => call<{ docs: { kind: DocKind; link: string }[] } | { error: "none" | "locked" | "wrong" }>("police_docs", { p_code: code, p_pin: pin, p_name: name, p_badge: badge }),
   remove: (key: string) => call<boolean>("delete_rider", { p_key: key }),
-  /** Only counts. Nobody waits for it. */
-  counted: (code: string) => { fetch(`${URL_}/rest/v1/rpc/count_scan`, { method: "POST", headers: { apikey: KEY, "Content-Type": "application/json" }, body: JSON.stringify({ p_code: code }), keepalive: true }).catch(() => {}); },
   /** The common QR asks for the number plate. */
-  findPlate: (plate: string) => call<Found[] | { error: "busy" }>("find_plate", { p_plate: plate }),
+  findPlate: (plate: string, sid: string) => call<Found[] | { error: "busy" | "blocked" }>("find_plate", { p_plate: plate, p_sid: sid }),
   sendNote: (code: string, text: string, photo: string | null, voice: string | null) => call<string>("send_note", { p_code: code, p_text: text, p_photo: photo, p_voice: voice }, 60000),
   note: (token: string) => call<Note | null>("get_note", { p_token: token }, 30000),
   deleteNote: (key: string, token: string) => call<Mine>("delete_note", { p_key: key, p_token: token }),
-  scan: (code: string) => call<PublicRider | null>("scan", { p_code: code }),
+  /** Opens the page after a scan. Family numbers are not in it until this browser has sent a contact request. */
+  open: (code: string, sid: string, key: string) => call<PublicRider | { error: "blocked" | "busy" } | null>("open_page", { p_code: code, p_sid: sid, p_key: key }),
+  newCheck: () => call<Check | { error: "busy" }>("new_check", {}),
+  askContact: (code: string, sid: string, d: object) => call<{ token: string; phones: number; contacts: Contact[] } | { error: "blocked" | "busy" | "off" | "check" | "consent" | "details" }>("ask_contact", { p_code: code, p_sid: sid, p_data: d }),
+  askStatus: (token: string) => call<{ told: number; status: string } | null>("ask_status", { p_token: token }),
+  askWithdraw: (token: string) => call<boolean>("ask_withdraw", { p_token: token }),
+  myAsks: (key: string) => call<MyAsks>("my_requests", { p_key: key }),
+  myAsk: (key: string, id: string, what: "Seen" | "Done" | "delete" | "block") => call<MyAsks>("my_request", { p_key: key, p_id: id, p_do: what }),
+  savePush: (key: string, s: PushSubscriptionJSON) => call<boolean>("save_push", { p_key: key, p_sub: s }),
+  familyLink: (key: string, mobile: string) => call<string>("family_link", { p_key: key, p_mobile: mobile }),
+  familyPage: (token: string) => call<{ first: string; plate: string; requests: Ask[] } | null>("family_page", { p_token: token }),
+  familyPush: (token: string, s: PushSubscriptionJSON) => call<boolean>("family_push", { p_token: token, p_sub: s }),
 };
 /** A random private key that opens one rider's account. It is made on the phone and only its hash is stored in the database. */
 export const makeKey = () => btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32)))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
