@@ -13,7 +13,7 @@ function write(s: State) { try { localStorage.setItem(KEY, JSON.stringify(s)); r
 type Store = State & {
   ready: boolean; full: boolean; saving: boolean; sample: boolean; online: boolean;
   setRider: (p: Partial<Rider>) => void; openSample: () => void; create: (r: Rider, order: { items: string; total: number }) => Promise<void>; openKey: (k: string) => Promise<boolean>;
-  sync: () => Promise<void>; newCode: () => Promise<void>; renew: () => Promise<void>; order: (items: string, total: number, address: string) => Promise<void>; clear: () => Promise<void>; setOrders: (f: (o: Order[]) => Order[]) => void;
+  sync: () => Promise<void>; newCode: () => Promise<void>; renew: () => Promise<void>; order: (items: string, total: number, address: string) => Promise<void>; clear: () => Promise<void>;
 };
 const Ctx = createContext<Store | null>(null);
 
@@ -59,7 +59,6 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     renew: async () => { const k = await settled(); take(k, await db.renew(k)); },
     order: async (items, total, address) => { const k = await settled(); take(k, await db.order(k, items, total, address)); },
     clear: async () => { await busy.current; const c = read(); if (c.key) await db.remove(c.key); try { localStorage.removeItem(KEY); } catch { /* nothing to remove */ } setS(EMPTY); },
-    setOrders: (f) => { const c = read(); put({ ...c, orders: f(c.orders) }); },
   };
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

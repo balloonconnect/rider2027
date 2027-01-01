@@ -14,6 +14,8 @@ export const db = {
   renew: (key: string) => call<Mine>("renew_plan_test", { p_key: key }),
   order: (key: string, items: string, total: number, address: string) => call<Mine>("place_order", { p_key: key, p_items: items, p_total: total, p_address: address }),
   remove: (key: string) => call<boolean>("delete_rider", { p_key: key }),
+  /** Only counts. Nobody waits for it. */
+  counted: (code: string) => { fetch(`${URL_}/rest/v1/rpc/count_scan`, { method: "POST", headers: { apikey: KEY, "Content-Type": "application/json" }, body: JSON.stringify({ p_code: code }), keepalive: true }).catch(() => {}); },
   scan: (code: string) => call<PublicRider | null>("scan", { p_code: code }),
 };
 /** A random private key that opens one rider's account. It is made on the phone and only its hash is stored in the database. */

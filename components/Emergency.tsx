@@ -25,7 +25,7 @@ export default function Emergency({ code }: { code: string }) {
     if (code === SAMPLE_CODE) return setR(publicView(rider?.code === code ? rider : SAMPLE));
     if (!/^[A-HJ-NP-Z2-9]{6}$/.test(code)) return setR(null);
     let on = true; setFailed(false);
-    db.scan(code).then((x) => on && setR(x)).catch(() => on && setFailed(true));
+    db.scan(code).then((x) => { if (!on) return; setR(x); if (x && rider?.code !== code) db.counted(code); }).catch(() => on && setFailed(true));
     return () => { on = false; };
     // The rider on this phone only matters for the sample page.
     // eslint-disable-next-line react-hooks/exhaustive-deps

@@ -10,6 +10,7 @@
   "dependencies": {
     "@fontsource/anek-latin": "^6.0.2",
     "@fontsource/anek-tamil": "^6.0.0",
+    "@supabase/supabase-js": "^2.121.0",
     "lucide-react": "^1.98.0",
     "next": "16.5.3",
     "qrcode": "^1.5.4",

@@ -9,7 +9,7 @@ QR stickers for helmet, bike and car. Anyone can scan one to call 112 and the ri
 | Find a sticker by code | `/find` |
 | Biker sign-up | `/start` |
 | Biker app | `/app` |
-| Super admin (made-up data) | `/admin` |
+| Super admin (Google sign-in) | `/admin` |
 
 ## Run it
 
@@ -25,9 +25,14 @@ npm run dev
 - `scan(code)` returns only what the rider chose to show. Hiding happens in the database.
 - A rider's account is opened by a random private key kept on their phone. Only its hash is stored. Losing the phone without saving the key means losing the account, until SMS sign-in is added.
 
+## Admin sign-in
+
+- `/admin` uses Google through Supabase Auth. Only emails in the `ridesafe.admins` table can load anything, and the database checks this on every request.
+- To add an admin: `insert into ridesafe.admins (email) values ('name@gmail.com');`
+- Supabase needs the Google provider switched on, and `https://rider2027.vercel.app/admin` in its redirect URLs.
+
 ## Before launch
 
-- `/admin` shows made-up riders and has no sign-in. Add sign-in before it shows real ones.
 - No payment or delivery. `renew_plan_test` renews for free and must be replaced.
 - Prices are samples, in `lib/data.ts`.
 - Check the first-aid text, legal text and Tamil wording.
