@@ -22,7 +22,7 @@ export const db = {
   newCode: (key: string) => call<Mine>("replace_code", { p_key: key }),
   shop: () => call<Shop>("shop", {}),
   /** The database works out the price. */
-  order: (key: string, kind: Order["kind"], qty: Record<string, number>, address: string, code = "") => call<Mine>("place_order", { p_key: key, p_kind: kind, p_qty: qty, p_address: address, p_code: code }),
+  order: (key: string, kind: Order["kind"], qty: Record<string, number>, address: string, code = "", plan: string | null = null) => call<Mine>("place_order", { p_key: key, p_kind: kind, p_qty: qty, p_address: address, p_code: code, p_plan: plan || null }),
   checkOffer: (code: string, kind: string) => call<Offer | { error: "busy" | "none" }>("check_offer", { p_code: code, p_kind: kind }),
   payRef: (key: string, id: string, ref: string) => call<Mine>("pay_ref", { p_key: key, p_id: id, p_ref: ref }),
   signUp: (key: string, pin: string, rider: Rider, lead: string, ref = "") => call<Mine>("sign_up", { p_key: key, p_pin: pin, p_data: rider, p_lead: lead, p_ref: ref }),

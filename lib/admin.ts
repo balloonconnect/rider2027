@@ -23,7 +23,8 @@ export const adminSafety = () => rpc<Safety>("admin_safety");
 export const adminGuard = (what: string, id: string, days = 0) => rpc<boolean>("admin_guard", { p_do: what, p_id: id, p_days: days });
 export type OfferRow = Offer & { id: string; code: string; starts: string; most: number | null; on: boolean; used: number };
 export type Entry = { id: string; kind: "income" | "expense"; amount: number; category: string; note: string; date: string; order: string | null; payout?: boolean; gone: boolean };
-export type Business = { phones: number; offers: OfferRow[]; ledger: Entry[] };
+export type PlanRow = import("./data").Plan & { on: boolean; sold: number };
+export type Business = { plans: PlanRow[]; phones: number; offers: OfferRow[]; ledger: Entry[] };
 export const adminBusiness = () => rpc<Business>("admin_business");
 export const adminOffer = (id: string | null, d: object) => rpc<boolean>("admin_offer", { p_id: id, p_data: d });
 export const adminOfferDelete = (id: string) => rpc<boolean>("admin_offer_delete", { p_id: id });
@@ -35,12 +36,14 @@ export const adminSeller = (id: string | null, d: object, pin: string) => rpc<bo
 export const adminPayout = (id: string, amount: number, date: string, note: string) => rpc<boolean>("admin_payout", { p_id: id, p_amount: amount, p_date: date, p_note: note });
 export const adminPayoutDelete = (id: string) => rpc<boolean>("admin_payout_delete", { p_id: id });
 export const adminSoldBy = (id: string, seller: string | null) => rpc<boolean>("admin_sold_by", { p_id: id, p_seller: seller });
+export const adminPackage = (id: string | null, d: object) => rpc<boolean>("admin_package", { p_id: id, p_data: d });
+export const adminPackageDelete = (id: string) => rpc<boolean>("admin_package_delete", { p_id: id });
 export const adminPush = (s: PushSubscriptionJSON) => rpc<boolean>("admin_push", { p_sub: s });
 export const adminNewCode = (id: string) => rpc<string>("admin_new_code", { p_id: id });
 export const adminDelete = (kind: "rider" | "order" | "lead", id: string) => rpc<boolean>("admin_delete", { p_kind: kind, p_id: id });
 export const adminLead = (id: string, status: Lead["status"]) => rpc<boolean>("admin_lead", { p_id: id, p_status: status });
 export const adminOrderEdit = (id: string, address: string, total: number) => rpc<boolean>("admin_order_edit", { p_id: id, p_address: address, p_total: total });
-export const adminOrder = (owner: string, kind: Order["kind"], qty: object, address: string) => rpc<string>("admin_new_order", { p_id: owner, p_kind: kind, p_qty: qty, p_address: address });
+export const adminOrder = (owner: string, kind: Order["kind"], qty: object, address: string, plan: string | null = null) => rpc<string>("admin_new_order", { p_id: owner, p_kind: kind, p_qty: qty, p_address: address, p_plan: plan });
 export const adminCatalog = (d: Catalog) => rpc<boolean>("admin_catalog", { p_data: d });
 
 type Google = { accounts: { id: { initialize: (o: object) => void; renderButton: (el: HTMLElement, o: object) => void; disableAutoSelect: () => void } } };
