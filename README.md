@@ -29,7 +29,7 @@ npm run dev
 
 - `/admin` uses Google through Supabase Auth. Only emails in the `ridesafe.admins` table can load anything, and the database checks this on every request.
 - To add an admin: `insert into ridesafe.admins (email) values ('name@gmail.com');`
-- Supabase needs the Google provider switched on, and `https://rider2027.vercel.app/admin` in its redirect URLs.
+- The page uses Google's own button and sends the signed token to Supabase, so no client secret is needed. A new web address must be added to **Authorised JavaScript origins** in the Google client.
 
 ## Before launch
 

@@ -1,8 +1,8 @@
 "use client";
-import { Bike, CalendarClock, Languages, LayoutDashboard, LogIn, LogOut, Package, QrCode, RefreshCw, ShieldCheck, Tag, UserCog, Users, type LucideIcon } from "lucide-react";
+import { Bike, CalendarClock, Languages, LayoutDashboard, LogOut, Package, QrCode, RefreshCw, ShieldCheck, Tag, UserCog, Users, type LucideIcon } from "lucide-react";
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
-import { auth, loadAdmin, setOrderStatus, setStopped, signIn, type AdminData, type AdminOrder, type AdminRider } from "@/lib/admin";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { auth, loadAdmin, setOrderStatus, setStopped, googleButton, type AdminData, type AdminOrder, type AdminRider } from "@/lib/admin";
 import { BIKES, CARS, COLOURS, coloursFor, PRICES, SIZES } from "@/lib/data";
 import { daysTo, rupees, showDate, showMobile } from "@/lib/util";
 import { Chip, Modal, Phone, Plate, Top } from "./ui";
@@ -17,7 +17,7 @@ const Table = ({ head, rows, empty = "Nothing here yet." }: { head: string[]; ro
 type Step = "opening" | "out" | "denied" | "failed" | "in";
 /** The page only decides what to show. The database checks the Google account again on every request. */
 export default function Admin({ section }: { section: string }) {
-  const [step, setStep] = useState<Step>("opening"); const [email, setEmail] = useState(""); const [data, setData] = useState<AdminData | null>(null); const [msg, setMsg] = useState(""); const [busy, setBusy] = useState(false);
+  const [step, setStep] = useState<Step>("opening"); const [email, setEmail] = useState(""); const [data, setData] = useState<AdminData | null>(null); const [msg, setMsg] = useState(""); const [tries, setTries] = useState(0); const btn = useRef<HTMLDivElement>(null);
   const load = useCallback(async () => {
     try {
       const { data: s } = await auth().auth.getSession(); if (!s.session) { setData(null); return setStep("out"); }
@@ -25,17 +25,19 @@ export default function Admin({ section }: { section: string }) {
     } catch (e) { setData(null); setStep(/not_admin|permission denied/.test(String(e)) ? "denied" : "failed"); }
   }, []);
   useEffect(() => {
-    const q = new URLSearchParams(location.search); if (q.get("error")) { setMsg("Google sign-in was not finished. Try again."); history.replaceState(null, "", "/admin"); }
     load(); const { data: l } = auth().auth.onAuthStateChange((ev) => { if (ev === "SIGNED_OUT") { setData(null); setStep("out"); } }); return () => l.subscription.unsubscribe();
   }, [load]);
-  const go = async () => { setBusy(true); setMsg(""); try { await signIn(); } catch (e) { setBusy(false); setMsg(String(e).includes("google_off") ? "Google sign-in is not switched on in Supabase yet." : "Could not reach Google sign-in. Check your internet and try again."); } };
+  useEffect(() => {
+    if (step !== "out" || !btn.current) return;
+    googleButton(btn.current, () => { setMsg(""); setStep("opening"); load(); }, () => { setMsg("Google sign-in did not finish. Try again."); setTries((n) => n + 1); }).catch(() => setMsg("Google's button did not load. Check your internet, then reload this page."));
+  }, [step, load, tries]);
   const out = async () => { await auth().auth.signOut({ scope: "local" }); setData(null); setStep("out"); };
   if (step === "in" && data) return <Panel section={section} data={data} email={email} reload={load} out={out} />;
   return <Phone><Top title="RideSafe admin" back="/" /><main className="body"><div className="stack tight" role="status"><ShieldCheck size={40} color="var(--act)" aria-hidden />
     <h1>{step === "opening" ? "Opening..." : step === "denied" ? "This account cannot open admin" : step === "failed" ? "Admin did not load" : "Sign in"}</h1>
     <p className="muted">{step === "denied" ? `You signed in as ${email}. Use the owner's Google account.` : step === "failed" ? "Check your internet and try again." : step === "out" ? "Only the owner's Google account can open this." : ""}</p></div>
     {msg && <p className="panel sos" role="alert">{msg}</p>}
-    {step === "out" && <button className="btn" onClick={go} disabled={busy}><LogIn size={20} aria-hidden /> {busy ? "Opening Google..." : "Sign in with Google"}</button>}
+    {step === "out" && <div ref={btn} style={{ minHeight: 44, colorScheme: "light" }} />}
     {step === "denied" && <button className="btn" onClick={out}>Use another account</button>}
     {step === "failed" && <div className="stack"><button className="btn" onClick={load}>Try again</button><button className="btn quiet" onClick={out}>Sign out</button></div>}</main></Phone>;
 }

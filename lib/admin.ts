@@ -10,8 +10,21 @@ async function rpc<T>(fn: string, args?: object): Promise<T> { const { data, err
 export const loadAdmin = () => rpc<AdminData>("admin_data");
 export const setOrderStatus = (id: string, status: string) => rpc<boolean>("admin_order_status", { p_id: id, p_status: status });
 export const setStopped = (id: string, stopped: boolean) => rpc<boolean>("admin_stop", { p_id: id, p_stopped: stopped });
-export async function signIn() {
-  const r = await fetch(`${URL_}/auth/v1/settings`, { headers: { apikey: KEY }, signal: AbortSignal.timeout(12000) }); const s = await r.json();
-  if (!s?.external?.google) throw new Error("google_off");
-  const { error } = await auth().auth.signInWithOAuth({ provider: "google", options: { redirectTo: location.origin + "/admin", queryParams: { prompt: "select_account" } } }); if (error) throw error;
+
+type Google = { accounts: { id: { initialize: (o: object) => void; renderButton: (el: HTMLElement, o: object) => void; disableAutoSelect: () => void } } };
+const google = () => (window as unknown as { google?: Google }).google;
+let script: Promise<void> | null = null;
+const loadGoogle = () => (script ??= new Promise<void>((ok, no) => {
+  const s = document.createElement("script"); s.src = "https://accounts.google.com/gsi/client"; s.async = true; s.onload = () => ok();
+  s.onerror = () => { script = null; s.remove(); no(new Error("no_google")); }; document.head.appendChild(s);
+}));
+/** Shows Google's own button. It gives back a signed token, which Supabase checks with Google's public keys, so no client secret is stored anywhere. */
+export async function googleButton(el: HTMLElement, done: () => void, fail: (e: unknown) => void) {
+  const nonce = Array.from(crypto.getRandomValues(new Uint8Array(24)), (b) => b.toString(16).padStart(2, "0")).join("");
+  const hashed = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(nonce))), (b) => b.toString(16).padStart(2, "0")).join("");
+  await loadGoogle(); const g = google(); if (!g) throw new Error("no_google");
+  g.accounts.id.initialize({ client_id: process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID, nonce: hashed, auto_select: false, callback: async (r: { credential: string }) => {
+    try { const { error } = await auth().auth.signInWithIdToken({ provider: "google", token: r.credential, nonce }); if (error) throw error; done(); } catch (e) { fail(e); }
+  } });
+  el.replaceChildren(); g.accounts.id.renderButton(el, { theme: "filled_blue", size: "large", text: "signin_with", shape: "rectangular", width: Math.min(400, el.clientWidth || 320) });
 }
