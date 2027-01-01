@@ -50,3 +50,6 @@ export function downloadCsv(name: string, head: string[], rows: (string | number
   const cell = (v: string | number) => { const t = String(v ?? ""); return '"' + (/^[=+\-@\t\r]/.test(t) ? "'" : "") + t.replace(/"/g, '""') + '"'; };
   const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["\ufeff" + [head, ...rows].map((r) => r.map(cell).join(",")).join("\r\n")], { type: "text/csv;charset=utf-8" })); a.download = name + ".csv"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
+
+/** Blames the internet only when the request never got through. */
+export const notSaved = (e: unknown) => /fetch|network|load failed/i.test(String(e)) ? "Not saved. Check your internet and try again." : "Not saved. This is a fault on our side, not your internet.";

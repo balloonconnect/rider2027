@@ -1,4 +1,5 @@
 "use client";
+import { notSaved } from "@/lib/util";
 import { Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { adminCatalog } from "@/lib/admin";
@@ -8,7 +9,7 @@ import { Field, Modal } from "./ui";
 export default function VehicleList({ catalog, reload }: { catalog: Catalog | null; reload: () => Promise<void> }) {
   const [c, setC] = useState<Catalog>(catalog || { bike: BIKES, car: CARS }); const [kind, setKind] = useState<"bike" | "car">("bike"); const [brand, setBrand] = useState(Object.keys(c.bike)[0] || ""); const [nb, setNb] = useState(""); const [nm, setNm] = useState(""); const [msg, setMsg] = useState(""); const [err, setErr] = useState(""); const [busy, setBusy] = useState(false); const [ask, setAsk] = useState(false);
   const list = c[kind]; const models = list[brand] || [];
-  const save = async (n: Catalog, ok: string) => { const old = c; setC(n); setBusy(true); setErr(""); setMsg(""); try { await adminCatalog(n); setMsg(ok); await reload(); } catch { setC(old); setErr("Not saved. Check your internet and try again."); } setBusy(false); };
+  const save = async (n: Catalog, ok: string) => { const old = c; setC(n); setBusy(true); setErr(""); setMsg(""); try { await adminCatalog(n); setMsg(ok); await reload(); } catch (e) { setC(old); setErr(notSaved(e)); } setBusy(false); };
   const same = (a: string[], b: string) => a.some((x) => x.toLowerCase() === b.toLowerCase());
   const addBrand = (e: React.FormEvent) => { e.preventDefault(); const b = nb.trim(); if (!b) return; if (same(Object.keys(list), b)) return setErr("That brand is already here."); save({ ...c, [kind]: { ...list, [b]: [] } }, `${b} added. Now add its models.`); setBrand(b); setNb(""); };
   const addModel = (e: React.FormEvent) => { e.preventDefault(); const m = nm.trim(); if (!m || !brand) return; if (same(models, m)) return setErr("That model is already here."); save({ ...c, [kind]: { ...list, [brand]: [...models, m] } }, `${m} added.`); setNm(""); };

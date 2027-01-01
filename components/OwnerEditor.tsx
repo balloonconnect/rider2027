@@ -3,7 +3,7 @@ import { ArrowLeft, ExternalLink, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { adminDelete, adminNewCode, adminOrder, adminRider, adminSaveRider } from "@/lib/admin";
 import { BLANK, type Rider } from "@/lib/data";
-import { addYear, cleanPlate, mobile10, rupees, showDate, today } from "@/lib/util";
+import { addYear, cleanPlate, mobile10, rupees, showDate, today, notSaved } from "@/lib/util";
 import { AboutForm, checkAbout, checkContacts, checkDocs, checkPlate, checkVehicle, cleanDocs, ContactsForm, DocsForm, MedicalForm, PapersForm, PlateForm, PrivacyForm, VehicleForm, type Errors } from "./forms";
 import { Field, Modal, Pin, Row, Toggle } from "./ui";
 import type { Shop } from "@/lib/data";
@@ -15,7 +15,7 @@ export default function OwnerEditor({ id, start, shop, close, reload }: { id: st
   if (fail) return <div className="stack"><p className="panel sos" role="alert">This owner did not load. Check your internet and try again.</p><button className="btn mini" onClick={() => close()}>Back</button></div>;
   if (!r) return <p className="muted" role="status">Opening...</p>;
   const set = (p: Partial<Rider>) => { setR((x) => ({ ...x!, ...p })); setE({}); setMsg(""); setErr(""); setDirty(true); }; const f = { r, set, e };
-  const why = (x: unknown) => { const t = String(x); return t.includes("mobile_used") ? "This mobile number already belongs to another owner." : t.includes("weak_pin") ? "That PIN is too easy to guess. Choose another with 6 digits." : t.includes("bad_address") ? "Add a full delivery address first, then save." : t.includes("bad_details") ? "Some details are missing. Check name, mobile, plate and contacts." : "Not saved. Check your internet and try again."; };
+  const why = (x: unknown) => { const t = String(x); return t.includes("mobile_used") ? "This mobile number already belongs to another owner." : t.includes("weak_pin") ? "That PIN is too easy to guess. Choose another with 6 digits." : t.includes("bad_address") ? "Add a full delivery address first, then save." : t.includes("bad_details") ? "Some details are missing. Check name, mobile, plate and contacts." : notSaved(x); };
   const run = async (fn: () => Promise<unknown>, ok: string) => { setBusy(true); setErr(""); setMsg(""); try { await fn(); await reload(); setMsg(ok); } catch (x) { setErr(why(x)); } setBusy(false); };
   const save = async () => {
     const x: Errors = { ...checkPlate(r), ...checkAbout(r), ...checkVehicle(r), ...checkContacts(r), ...checkDocs(r), ...(pin && !/^\d{6}$/.test(pin) ? { pin: "A PIN has 6 digits." } : {}) };

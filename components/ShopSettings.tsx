@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { saveSettings } from "@/lib/admin";
 import type { Shop } from "@/lib/data";
-import { mobile10 } from "@/lib/util";
+import { mobile10, notSaved } from "@/lib/util";
 import { Field, Row, Toggle } from "./ui";
 const ERR: Record<string, string> = { bad_price: "Every price needs a whole number.", bad_upi: "Check the UPI ID. It looks like name@bank.", bad_whatsapp: "Check the WhatsApp number. It needs 10 digits.", need_details: "To open orders, fill in the business name, UPI ID, name on the UPI account and WhatsApp number." };
 const P: [keyof Shop["prices"], string][] = [["plan", "First year, with 2 stickers"], ["renew", "Each year after"], ["helmet", "Extra helmet sticker"], ["bike", "Extra bike sticker"], ["car", "Extra car sticker"], ["small", "Set of 5 small"]];
@@ -12,7 +12,7 @@ export default function ShopSettings({ shop, reload }: { shop: Shop; reload: () 
   const save = async (open = s.open) => {
     setBusy(true); setMsg(""); setErr("");
     try { const d = await saveSettings({ ...s, open, upi: s.upi.trim(), whatsapp: mobile10(s.whatsapp) || s.whatsapp.trim(), prices: p as unknown as Shop["prices"] }); setS(d); setMsg(d.open ? "Saved. Orders are open." : "Saved. Orders are closed."); await reload(); }
-    catch (e) { const k = Object.keys(ERR).find((x) => String(e).includes(x)); setErr(k ? ERR[k] : "Not saved. Check your internet and try again."); }
+    catch (e) { const k = Object.keys(ERR).find((x) => String(e).includes(x)); setErr(k ? ERR[k] : notSaved(e)); }
     setBusy(false);
   };
   return <div className="stack" style={{ gap: 24, maxWidth: 560 }}>

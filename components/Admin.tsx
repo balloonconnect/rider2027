@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { auth, loadAdmin, adminDelete, adminLead, adminOrderEdit, googleButton, saveOrder, type AdminData, type AdminOrder, type AdminRider, type Lead } from "@/lib/admin";
 import type { Rider } from "@/lib/data";
-import { daysTo, downloadCsv, rupees, showDate, showMobile, today, wa } from "@/lib/util";
+import { daysTo, downloadCsv, rupees, showDate, showMobile, today, wa, notSaved } from "@/lib/util";
 import OwnerEditor from "./OwnerEditor";
 import PrintSheet from "./PrintSheet";
 import ShopSettings from "./ShopSettings";
@@ -58,7 +58,7 @@ export default function Admin({ section }: { section: string }) {
 function Panel({ section, data, email, reload, out }: { section: string; data: AdminData; email: string; reload: () => Promise<void>; out: () => void }) {
   const [q, setQ] = useState(""); const [open, setOpen] = useState(""); const [more, setMore] = useState(false); const [oid, setOid] = useState(""); const [track, setTrack] = useState(""); const [print, setPrint] = useState(""); const [err, setErr] = useState(""); const [busy, setBusy] = useState(false); const [adding, setAdding] = useState<Partial<Rider> | null>(null); const [msg, setMsg] = useState(""); const [filter, setFilter] = useState("All"); const [addr, setAddr] = useState(""); const [amount, setAmount] = useState(""); const [del, setDel] = useState<{ kind: "order" | "lead"; id: string; name: string } | null>(null);
   const { riders, orders, scans, leads } = data; const ord = orders.find((o) => o.id === oid); const title = NAV.find((x) => x[0] === section)![1]; const has = (...a: string[]) => a.join(" ").toLowerCase().includes(q.trim().toLowerCase());
-  const act = async (f: () => Promise<unknown>) => { setBusy(true); setErr(""); try { await f(); await reload(); } catch { setErr("That change was not saved. Check your internet and try again."); } setBusy(false); };
+  const act = async (f: () => Promise<unknown>) => { setBusy(true); setErr(""); try { await f(); await reload(); } catch (e) { setErr(notSaved(e)); } setBusy(false); };
   const found = riders.filter((r) => (filter === "All" || state(r)[0] === filter) && has(r.name, r.plate, r.plate.replace(/ /g, ""), r.code, r.mobile, r.area, r.vehicle));
   const left = (r: AdminRider) => { const k = daysTo(r.ends); return <Chip tone={k < 0 ? "sos" : "amber"}>{k < 0 ? "Ended" : k === 0 ? "Today" : k + (k === 1 ? " day" : " days")}</Chip>; };
   const soon = riders.filter((r) => r.ends && daysTo(r.ends) <= 30).sort((a, b) => a.ends.localeCompare(b.ends)); const todo = orders.filter((o) => ["Paid", "Printing"].includes(o.status)); const check = orders.filter((o) => o.status === "To pay" && o.payRef); const jobs = todo.length + check.length; const week = scans.filter((s) => Date.now() - new Date(s.at).getTime() < 7 * 86400000).length;
