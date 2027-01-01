@@ -68,7 +68,7 @@ export default function Emergency({ code }: { code: string }) {
 
   if (view === "message") return wrap(<Message r={r} onBack={() => setView("main")} guard={guard} />);
   if (view === "docs") return wrap(<Docs r={r} onBack={() => setView("main")} guard={guard} />);
-  if (view === "police") return wrap(<Police r={r} sample={isSample} onBack={() => setView("main")} ask={() => setView("docs")} t={t} />);
+  if (view === "police") return wrap(<Police r={r} sample={isSample} onBack={() => setView("main")} ask={() => setView("docs")} t={t} family={first && <div className="card">{r.contacts.map((c, i) => <ContactRow key={i} c={c} call={t("call")} Tel={Tel} />)}</div>} />);
   if (view === "help") return wrap(<>
     <Top title={t("helping", { n })} onBack={() => { stop.current(); setView("main"); }} />
     <main className="body narrow">
@@ -95,8 +95,8 @@ export default function Emergency({ code }: { code: string }) {
           {first && <Tel num={first.mobile} cls="btn outsos" what={`call ${first.name}`}><PhoneIcon size={22} aria-hidden /> {t("callP", { p: first.name.split(" ")[0] })}</Tel>}</div>
         <button className="btn link" onClick={help}><MapPin size={20} aria-hidden /> {t("todo")}</button></section>
       </div><div className="col">
-      {(r.blood || r.allergies || r.medicines || r.conditions) && <section className="stack"><h2>{t("medic")}</h2><div className="card">
-        {r.blood && <div className="row"><span className="blood">{r.blood}</span><span className="strong">{t("blood")}</span></div>}
+      {(r.blood || r.age != null || r.allergies || r.medicines || r.conditions) && <section className="stack"><h2>{t("medic")}</h2><div className="card">
+        {r.blood && <div className="row"><span className="blood">{r.blood}</span><span className="strong">{t("blood")}</span></div>}{r.age != null && <div className="row"><span className="t strong">{t("age", { a: r.age })}</span></div>}
         {r.allergies && <Row icon={TriangleAlert} tone="var(--sos-text)" title={t("allergic", { x: r.allergies })} note={t("allergyNote")} />}
         {r.medicines && <Row icon={Pill} title={t("medicines")} note={r.medicines} />}{r.conditions && <Row icon={HeartPulse} title={t("conditions")} note={r.conditions} />}</div></section>}
       {r.health?.company && <section className="stack"><h2>{t("health")}</h2><div className="card">{([["company", r.health.company], ["policy", r.health.policy], ["holder", r.health.holder], ["valid", showDate(r.health.ends)], ["cover", r.health.cover && "₹" + r.health.cover]] as const).filter((x) => x[1]).map(([k, v]) => <div className="row" key={k} style={{ minHeight: 0 }}><span className="t"><span className="small muted">{t(k)}</span><span className="strong">{v}</span></span></div>)}
@@ -151,7 +151,7 @@ function Docs({ r, onBack, guard }: { r: PublicRider; onBack: () => void; guard:
     <div className="stack wide"><Field label="Your name" value={name} onChange={setName} autoComplete="name" /><Field label={i === 0 ? "Station and badge number" : i === 1 ? "Hospital" : "Reason"} value={place} onChange={setPlace} /></div>
     <div className="foot"><a className="btn" aria-disabled={!name.trim()} style={name.trim() ? {} : { opacity: 0.5, pointerEvents: "none" }} tabIndex={name.trim() ? 0 : -1} href={wa(r.mobile, text)} target="_blank" rel="noopener noreferrer" onClick={guard("send this request to the owner on WhatsApp")}><FileText size={20} aria-hidden /> Send request</a></div></main></>;
 }
-function Police({ r, sample, onBack, ask, t }: { r: PublicRider; sample: boolean; onBack: () => void; ask: () => void; t: (k: DocKind) => string }) {
+function Police({ r, sample, onBack, ask, t, family }: { family: React.ReactNode; r: PublicRider; sample: boolean; onBack: () => void; ask: () => void; t: (k: DocKind) => string }) {
   const [name, setName] = useState(""); const [badge, setBadge] = useState(""); const [pin, setPin] = useState(""); const [err, setErr] = useState(""); const [busy, setBusy] = useState(false); const [docs, setDocs] = useState<PublicRider["docs"] | null>(null);
   const go = async (e: React.FormEvent) => {
     e.preventDefault(); if (name.trim().length < 2 || badge.trim().length < 2) return setErr("Type your name, station and badge number."); if (!/^\d{6}$/.test(pin)) return setErr("The police code has 6 digits."); setBusy(true); setErr("");
@@ -159,9 +159,9 @@ function Police({ r, sample, onBack, ask, t }: { r: PublicRider; sample: boolean
     try { const x = await db.police(r.code, pin, name, badge); if ("error" in x) setErr(x.error === "wrong" ? "That code is not right. Ask the owner for their police code." : x.error === "locked" ? "Too many wrong tries. Wait 15 minutes." : "These documents are not available now."); else setDocs(x.docs); } catch { setErr("No connection. Check your internet and try again."); } setBusy(false);
   };
   return <><Top title="Police" onBack={onBack} /><main className="body narrow">{docs ? <><div className="stack tight"><h1>Documents for {r.plate}</h1><p className="muted">{sample ? "This is a sample, so the files do not open." : `${r.first} can see that you opened these.`}</p></div><div className="card">{docs.map((d) => <a className="row" key={d.kind} href={sample ? "#" : safeLink(d.link)} target={sample ? undefined : "_blank"} rel="noopener noreferrer" onClick={(e) => sample && e.preventDefault()}><FileText color="var(--act)" aria-hidden /><span className="t strong">{t(d.kind)}</span><ExternalLink size={20} color="var(--muted)" aria-hidden /></a>)}</div></> : <>
-    <div className="stack tight"><h1>Open the documents</h1><p className="muted">Ask the owner for the 6-digit police code in their RideSafe account. Your name and the time are shown to them.</p></div>
+    <div className="stack tight"><h1>Open the documents</h1><p className="muted">Ask the owner to show you their 6-digit police code. It is in their RideSafe account, under Documents. Your name and the time are shown to them.</p></div>
     <form className="stack wide" onSubmit={go}><Field label="Your name" value={name} onChange={(v) => { setName(v); setErr(""); }} autoComplete="name" max={60} /><Field label="Station and badge number" value={badge} onChange={(v) => { setBadge(v); setErr(""); }} max={80} /><Field label="Police code" value={pin} onChange={(v) => { setPin(v.replace(/\D/g, "")); setErr(""); }} inputMode="numeric" max={6} autoComplete="off" />{err && <p className="panel sos" role="alert">{err}</p>}<button className="btn" disabled={busy}>{busy ? "Checking..." : "Open documents"}</button></form>
-    {r.canMessage && <button className="btn quiet" onClick={ask}>No code? Ask the owner on WhatsApp</button>}</>}</main></>;
+    {r.canMessage && <button className="btn quiet" onClick={ask}>No code? Ask the owner on WhatsApp</button>}{family && <section className="stack"><div><h2>The owner cannot talk?</h2><p className="small muted">Call the family. They may have the code.</p></div>{family}</section>}</>}</main></>;
 }
 function NotFound({ code }: { code: string }) {
   return <Phone night><Top title="RideSafe" /><main className="body"><div className="stack tight"><h1>No rider has this code</h1><p className="muted">Code {code.slice(0, 12)}. It may be typed wrong, or the owner has replaced this sticker.</p></div>

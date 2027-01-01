@@ -27,8 +27,8 @@ export default function OwnerEditor({ id, start, shop, close, reload }: { id: st
   const G = (title: string, children: React.ReactNode, keys: string[] = []) => <details className="group" open={!id || keys.some((k) => Object.keys(e).some((x) => x.startsWith(k))) || undefined}><summary>{title}</summary><div className="inner">{children}</div></details>;
   const order = (kind: "plan" | "renew" | "stickers", q = {}) => run(() => adminOrder(id!, kind, q, r.address), "Order added. Open Orders to mark it Paid.");
   return <div className="editor"><div className="bar"><div className="stack tight"><button className="textbtn" onClick={() => close()}><ArrowLeft size={18} aria-hidden /> All owners</button><h1>{id ? r.name || "Owner" : "Add an owner"}</h1></div>{id && <a className="btn mini plain" href={"/s/" + r.code} target="_blank" rel="noopener noreferrer"><ExternalLink size={16} aria-hidden /> QR page</a>}</div>
-    {G("Name, photo and contact", <AboutForm {...f} />, ["name", "mobile", "email"])}
-    {G("Vehicle", <div className="stack" style={{ gap: 24 }}><PlateForm {...f} /><VehicleForm key={r.kind} {...f} /></div>, ["plate", "brand", "model", "colour"])}
+    {G("Name, photo and contact", <AboutForm {...f} />, ["name", "mobile", "email", "dob"])}
+    {G("Vehicle", <div className="stack" style={{ gap: 24 }}><PlateForm {...f} /><VehicleForm key={r.kind} {...f} /></div>, ["plate", "brand", "model", "colour", "bought"])}
     {G("Emergency contacts", <ContactsForm {...f} />, ["n0", "n1", "n2", "n3", "n4", "m0", "m1", "m2", "m3", "m4"])}
     {G("Medical and health insurance", <MedicalForm {...f} />)}
     {G("Documents", <DocsForm {...f} />, ["dlicence", "drc", "dinsurance", "dpollution", "dother"])}

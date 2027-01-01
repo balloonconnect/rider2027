@@ -53,3 +53,6 @@ export function downloadCsv(name: string, head: string[], rows: (string | number
 
 /** Blames the internet only when the request never got through. */
 export const notSaved = (e: unknown) => /fetch|network|load failed/i.test(String(e)) ? "Not saved. Check your internet and try again." : "Not saved. This is a fault on our side, not your internet.";
+
+/** Full years from a date until today. */
+export const yearsSince = (iso: string) => { const [y, m, d] = iso.split("-").map(Number); const n = new Date(); return n.getFullYear() - y - (n.getMonth() + 1 < m || (n.getMonth() + 1 === m && n.getDate() < d) ? 1 : 0); };

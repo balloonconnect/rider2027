@@ -12,7 +12,7 @@ import { cleanPlate, mobile10, rupees, showMobile, wa } from "@/lib/util";
 
 const STEPS = [
   ["Start with you", "Your mobile number and PIN open your account on any phone."], ["Your number plate", "Type it as it is on the vehicle."], ["Your vehicle", "Pick the brand, model and colour."],
-  ["Who should we call?", "Add at least one person. Two or three is better."], ["Medical details", "All optional. They help a doctor treat you faster."], ["Photo and social links", "All optional. You choose later what strangers can see."], ["Check and finish", ""],
+  ["Who should we call?", "Add at least one person. Two or three is better."], ["Medical details", "All optional. They help a doctor treat you faster."], ["More about you", "All optional. You choose later what strangers can see."], ["Check and finish", ""],
 ];
 export default function Buy() {
   const { ready, rider, sample, create } = useStore(); const go = useRouter(); const shop = useShop(); const info = shop && shop !== "failed" ? shop : null; const selling = !!info?.open;
@@ -23,7 +23,7 @@ export default function Buy() {
   /** Lets the team see who started, so they can help. Returns true when the number already has an account. */
   const saveLead = async (x: Rider, step: string) => { lead.current ||= crypto.randomUUID(); return (await db.lead(lead.current, { name: x.name, mobile: mobile10(x.mobile), plate: cleanPlate(x.plate), vehicle: [x.brand, x.model, x.colour].filter(Boolean).join(" "), step })).used; };
   const next = async () => {
-    const er: Errors = i === 0 ? { ...checkAbout(r), ...(/^\d{6}$/.test(pin) ? {} : { pin: "Choose a PIN with 6 digits." }) } : i === 1 ? checkPlate(r) : i === 2 ? checkVehicle(r) : i === 3 ? checkContacts(r) : i === 6 && selling && r.address.trim().length < 8 ? { address: "Type your full delivery address with the PIN code." } : {};
+    const er: Errors = i === 0 ? { ...checkAbout(r), ...(/^\d{6}$/.test(pin) ? {} : { pin: "Choose a PIN with 6 digits." }) } : i === 1 ? checkPlate(r) : i === 2 ? checkVehicle(r) : i === 3 ? checkContacts(r) : i === 5 ? checkAbout(r) : i === 6 && selling && r.address.trim().length < 8 ? { address: "Type your full delivery address with the PIN code." } : {};
     if (Object.keys(er).length) { setE(er); setTimeout(() => document.querySelector<HTMLElement>("[aria-invalid=true]")?.focus(), 0); return; }
     const x = { ...r, mobile: mobile10(r.mobile), plate: cleanPlate(r.plate) || r.plate }; setR(x);
     if (i === 0) { setBusy(true); const u = await saveLead(x, STEPS[1][0]).catch(() => false); setBusy(false); if (u) return setUsed(true); return setI(1); }

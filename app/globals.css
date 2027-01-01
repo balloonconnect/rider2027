@@ -226,3 +226,6 @@ td .btnrow{flex-wrap:nowrap}.editor .bar{position:static;margin:0;padding:0}
 .st.ta b{font-size:3.6mm;line-height:5mm}.st.ta strong{font-size:4mm;line-height:5.6mm}.st-car.ta b{font-size:4.6mm;line-height:6.4mm}.st-car.ta strong{font-size:5.2mm;line-height:7mm}.st-bike.ta b{font-size:3.4mm;line-height:4.4mm}.st-bike.ta strong{font-size:3.8mm;line-height:5mm}
 @page{size:A4;margin:10mm}
 @media print{html,body,.printpage{background:#fff}.sheetscroll{overflow:visible;padding:0}.a4{padding:2mm;min-height:0;width:188mm}.noprint{display:none!important}}
+
+ol.card.steps{margin:0;padding-left:40px;display:grid;gap:10px;list-style:decimal}
+#police{scroll-margin-top:80px}

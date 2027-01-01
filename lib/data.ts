@@ -1,3 +1,4 @@
+import { yearsSince } from "./util";
 export type Theme = "RideSafe" | "Green" | "Blue" | "Red" | "Black" | "Silver" | "Orange" | "Yellow";
 export type Contact = { name: string; relation: string; mobile: string };
 export type Health = { company: string; policy: string; holder: string; ends: string; cover: string; helpline: string };
@@ -5,7 +6,7 @@ export type ServiceEntry = { date: string; work: string[]; place: string; amount
 
 export type Privacy = {
   family: boolean; blood: boolean; allergies: boolean; medicines: boolean; health: boolean;
-  message: boolean; photo: boolean; social: boolean; mobile: boolean; email: boolean; fullName: boolean; area: boolean;
+  message: boolean; photo: boolean; social: boolean; mobile: boolean; email: boolean; fullName: boolean; area: boolean; age?: boolean;
 };
 
 export const DOCS = [["licence", "Driving licence"], ["rc", "RC (registration)"], ["insurance", "Vehicle insurance"], ["pollution", "Pollution certificate"], ["other", "Other document"]] as const;
@@ -23,6 +24,8 @@ export type Rider = {
   contacts: Contact[]; blood: string; allergies: string; medicines: string; conditions: string;
   health: Health | null; privacy: Privacy; docs: Docs; hasPin?: boolean; policeCode?: string; docViews?: { name: string; badge: string; at: string }[];
   service: { km: string; date: string; history: ServiceEntry[] };
+  /** Birth date and the day the vehicle was bought. Both optional, never shown to strangers. */
+  dob?: string; bought?: string;
   planEnds: string; joined: string; stickerColour: "amber" | "navy"; words: string; stopped: boolean; stolen: boolean;
 };
 
@@ -32,7 +35,7 @@ export const SAMPLE_CODE = "7K4P2M";
 
 export const PRIVACY: Privacy = {
   family: true, blood: true, allergies: true, medicines: true, health: true, message: true,
-  photo: true, social: true, mobile: true, email: false, fullName: true, area: false,
+  photo: true, social: true, mobile: true, email: false, fullName: true, area: false, age: false,
 };
 
 export type Shop = { open: boolean; business: string; upi: string; payee: string; whatsapp: string; email: string; promo: string; catalog: Catalog | null; prices: { plan: number; renew: number; helmet: number; bike: number; car: number; small: number } };
@@ -94,7 +97,7 @@ export const SAMPLE: Rider = {
     { name: "Ramesh Mehta", relation: "Father", mobile: "9800000602" },
     { name: "Dr. Kavitha S", relation: "Family doctor", mobile: "9800000450" },
   ],
-  blood: "B+", allergies: "Penicillin", medicines: "Thyroxine, 50 mcg", conditions: "",
+  dob: "1992-06-14", bought: "2024-03-09", blood: "B+", allergies: "Penicillin", medicines: "Thyroxine, 50 mcg", conditions: "",
   health: { company: "Sample Health Insurance", policy: "SHI/2026/0045 8812", holder: "Arjun Mehta", ends: "2027-09-30", cover: "5,00,000", helpline: "1800 000 0000" },
   privacy: { ...PRIVACY }, hasPin: true, policeCode: "482913", docViews: [],
   docs: { licence: { link: "https://drive.google.com/", qr: false, police: true }, rc: { link: "https://drive.google.com/", qr: false, police: true }, insurance: { link: "https://drive.google.com/", qr: true, police: true } },
@@ -115,7 +118,7 @@ export type PublicRider = {
   code: string; name: string; first: string; photo?: string; plate: string; vehicle: string; theme: Theme;
   contacts: Contact[]; blood: string; allergies: string; medicines: string; conditions: string; health: Health | null;
   mobile: string; showMobile: boolean; canMessage: boolean; email: string; instagram: string; facebook: string; link: string; area: string;
-  insuranceEnds: string; docs: { kind: DocKind; link: string }[]; police: boolean; ended: boolean; stolen: boolean; stopped: boolean;
+  age?: number | null; insuranceEnds: string; docs: { kind: DocKind; link: string }[]; police: boolean; ended: boolean; stolen: boolean; stopped: boolean;
 };
 
 export function publicView(r: Rider, today = new Date()): PublicRider {
@@ -132,7 +135,7 @@ export function publicView(r: Rider, today = new Date()): PublicRider {
     health: extra && p.health ? r.health : null,
     mobile: extra && (p.mobile || p.message) ? r.mobile : "", showMobile: extra && p.mobile, canMessage: extra && p.message,
     email: extra && p.email ? r.email : "", instagram: extra && p.social ? r.instagram : "", facebook: extra && p.social ? r.facebook : "",
-    link: extra && p.social ? r.link : "", area: extra && p.area ? r.area : "", insuranceEnds: extra ? r.insuranceEnds : "",
+    link: extra && p.social ? r.link : "", area: extra && p.area ? r.area : "", age: p.age && !r.stopped && r.dob ? yearsSince(r.dob) : null, insuranceEnds: extra ? r.insuranceEnds : "",
     docs: extra ? DOCS.filter(([k]) => r.docs?.[k]?.qr).map(([k]) => ({ kind: k, link: r.docs[k]!.link })) : [], police: extra && DOCS.some(([k]) => r.docs?.[k]?.police),
     ended, stolen: r.stolen, stopped: r.stopped,
   };

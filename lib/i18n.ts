@@ -1,7 +1,7 @@
 export type Lang = "en" | "ta";
 const en = {
   hurt: "Is {n} hurt?", callFirst: "Call 112 first. Then tell the family.", call112: "Call 112", callP: "Call {p}", sendLoc: "Send my location to the family",
-  medic: "Tell the medic", blood: "Blood group", allergic: "Allergic to {x}", allergyNote: "Tell the doctor before any medicine", medicines: "Daily medicines", conditions: "Health conditions",
+  medic: "Tell the medic", blood: "Blood group", age: "Age {a}", allergic: "Allergic to {x}", allergyNote: "Tell the doctor before any medicine", medicines: "Daily medicines", conditions: "Health conditions",
   health: "Health insurance", company: "Insurance company", policy: "Policy number", holder: "Policy holder", valid: "Valid until", cover: "Cover", helpline: "Call the insurance helpline",
   family: "Family and friends", call: "Call", contact: "Contact {n}", message: "Message the owner", messageD: "Vehicle in the way, lights left on, or found parked", callOwner: "Call {n}", email: "Email {n}",
   vehicle: "Check the vehicle", insured: "Insured until {d}", insuredD: "Policy details are private", docs: "Ask the owner for documents", docsD: "They decide on WhatsApp", papers: "Documents", police: "Police: open documents", policeD: "Needs the owner's police code",
@@ -15,7 +15,7 @@ const en = {
 };
 const ta: typeof en = {
   hurt: "{n}-க்கு அடிபட்டதா?", callFirst: "முதலில் 112-ஐ அழையுங்கள். பிறகு குடும்பத்திடம் சொல்லுங்கள்.", call112: "112-ஐ அழைக்கவும்", callP: "{p}-ஐ அழைக்கவும்", sendLoc: "என் இடத்தை அனுப்பவும்",
-  medic: "மருத்துவரிடம் சொல்லுங்கள்", blood: "இரத்த வகை", allergic: "ஒவ்வாமை: {x}", allergyNote: "மருந்து தரும் முன் மருத்துவரிடம் சொல்லுங்கள்", medicines: "தினசரி மருந்துகள்", conditions: "உடல்நலப் பிரச்சினைகள்",
+  medic: "மருத்துவரிடம் சொல்லுங்கள்", blood: "இரத்த வகை", age: "வயது {a}", allergic: "ஒவ்வாமை: {x}", allergyNote: "மருந்து தரும் முன் மருத்துவரிடம் சொல்லுங்கள்", medicines: "தினசரி மருந்துகள்", conditions: "உடல்நலப் பிரச்சினைகள்",
   health: "மருத்துவக் காப்பீடு", company: "காப்பீட்டு நிறுவனம்", policy: "பாலிசி எண்", holder: "பாலிசிதாரர்", valid: "செல்லுபடியாகும் நாள்", cover: "காப்பீட்டுத் தொகை", helpline: "காப்பீட்டு உதவி எண்",
   family: "குடும்பம், நண்பர்கள்", call: "அழைக்க", contact: "{n}-ஐ தொடர்பு கொள்ள", message: "உரிமையாளருக்குச் செய்தி", messageD: "வண்டி வழியை மறைக்கிறது, விளக்கு எரிகிறது", callOwner: "{n}-ஐ அழைக்கவும்", email: "{n}-க்கு மின்னஞ்சல்",
   vehicle: "வண்டியைச் சரிபார்க்கவும்", insured: "காப்பீடு {d} வரை", insuredD: "விவரங்கள் காட்டப்படாது", docs: "உரிமையாளரிடம் ஆவணம் கேட்க", docsD: "அவர் வாட்ஸ்அப்பில் முடிவு செய்வார்", papers: "ஆவணங்கள்", police: "காவல்துறை: ஆவணங்களைத் திறக்க", policeD: "உரிமையாளரின் காவல் குறியீடு தேவை",

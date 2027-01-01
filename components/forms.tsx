@@ -3,7 +3,7 @@ import { Check, ExternalLink, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { BIKES, CARS, coloursFor, DOCS, type DocKind, type Privacy, type Rider } from "@/lib/data";
 import { useShop } from "@/lib/store";
-import { cleanPlate, mobile10, safeLink } from "@/lib/util";
+import { cleanPlate, mobile10, safeLink, today, yearsSince } from "@/lib/util";
 import PhotoCrop from "./PhotoCrop";
 import { Avatar, Field, Row, Toggle } from "./ui";
 
@@ -14,12 +14,12 @@ const mob = (v: string) => mobile10(v) || v;
 export function checkPlate(r: Rider): Errors { return cleanPlate(r.plate) ? {} : { plate: "Check the number plate. For example, TN 38 AB 1234." }; }
 export function checkAbout(r: Rider): Errors {
   const e: Errors = {}; if (!r.name.trim()) e.name = "Type your name."; if (!mobile10(r.mobile)) e.mobile = "Type a 10-digit mobile number.";
-  if (r.email && !/^\S+@\S+\.\S+$/.test(r.email)) e.email = "Check the email address."; return e;
+  if (r.email && !/^\S+@\S+\.\S+$/.test(r.email)) e.email = "Check the email address."; if (r.dob) { const a = yearsSince(r.dob); if (!(a >= 0 && a <= 120)) e.dob = "Check the date of birth."; else if (a < 18) e.dob = "RideSafe is for people aged 18 and over."; } return e;
 }
 export function checkContacts(r: Rider): Errors {
   const e: Errors = {}; r.contacts.forEach((c, i) => { if (!c.name.trim()) e["n" + i] = "Type a name."; if (!mobile10(c.mobile)) e["m" + i] = "Type a 10-digit mobile number."; else if (mobile10(c.mobile) === mobile10(r.mobile)) e["m" + i] = "Use a different number from your own."; }); return e;
 }
-export const checkVehicle = (r: Rider): Errors => { const e: Errors = {}; if (!r.brand.trim()) e.brand = "Choose a brand."; if (!r.model.trim()) e.model = "Choose a model."; if (!r.colour) e.colour = "Choose a colour."; return e; };
+export const checkVehicle = (r: Rider): Errors => { const e: Errors = {}; if (!r.brand.trim()) e.brand = "Choose a brand."; if (!r.model.trim()) e.model = "Choose a model."; if (!r.colour) e.colour = "Choose a colour."; if (r.bought && (r.bought > today() || r.bought < "1950-01-01")) e.bought = "Check this date. It cannot be in the future."; return e; };
 
 export function PlateForm({ r, set, e }: P) {
   return <div className="stack"><div className="grid2">{(["bike", "car"] as const).map((k) => <button type="button" key={k} className="pick" aria-pressed={r.kind === k} onClick={() => r.kind !== k && set({ kind: k, brand: "", model: "", colour: "", theme: "RideSafe", words: k === "car" ? "In your way?" : "Rider hurt?" })}>{k === "bike" ? "Bike or scooter" : "Car"}</button>)}</div>
@@ -33,7 +33,8 @@ export function AboutForm({ r, set, e, part }: P & { part?: "basic" | "extra" })
     <div className="fields">
     {part !== "extra" && <><Field label="Full name" value={r.name} onChange={(name) => set({ name })} error={e.name} autoComplete="name" max={60} />
     <Field label="Mobile number" value={r.mobile} onChange={(v) => set({ mobile: mob(v) })} error={e.mobile} inputMode="tel" autoComplete="tel" max={16} /></>}
-    {part !== "basic" && <><Field label="Email (optional, hidden by default)" value={r.email} onChange={(email) => set({ email })} error={e.email} inputMode="email" autoComplete="email" />
+    {part !== "basic" && <><Field label="Date of birth (optional, private)" type="date" value={r.dob || ""} onChange={(dob) => set({ dob })} error={e.dob} autoComplete="bday" />
+    <Field label="Email (optional, hidden by default)" value={r.email} onChange={(email) => set({ email })} error={e.email} inputMode="email" autoComplete="email" />
     <Field label="Instagram (optional)" value={r.instagram} onChange={(instagram) => set({ instagram })} placeholder="arjun.rides" />
     <Field label="Facebook (optional)" value={r.facebook} onChange={(facebook) => set({ facebook })} placeholder="arjun.mehta.rides" />
     <Field label="Area (optional, hidden by default)" value={r.area} onChange={(area) => set({ area })} placeholder="RS Puram, Coimbatore" /></>}</div></div>;
@@ -45,6 +46,7 @@ export function VehicleForm({ r, set, e }: P) {
     <section className="stack"><h2>Brand</h2><div className="picks">{Object.keys(all).map((b) => <button type="button" key={b} className="pick" aria-pressed={!other && r.brand === b} onClick={() => { setOther(false); setOm(false); set({ brand: b, model: "", colour: "", theme: "RideSafe" }); }}>{b}</button>)}<button type="button" className="pick" aria-pressed={other} onClick={() => { setOther(true); setOm(true); set({ brand: "", model: "", colour: "", theme: "RideSafe" }); }}>Other</button></div>{other && <Field label="Brand name" value={r.brand} onChange={(brand) => set({ brand })} max={30} />}{err(e.brand)}</section>
     {(r.brand || other) && <section className="stack"><h2>Model</h2>{!other && <div className="picks">{models.map((m) => <button type="button" key={m} className="pick" aria-pressed={!om && r.model === m} onClick={() => { setOm(false); set({ model: m, colour: "", theme: "RideSafe" }); }}>{m}</button>)}<button type="button" className="pick" aria-pressed={om} onClick={() => { setOm(true); set({ model: "", colour: "", theme: "RideSafe" }); }}>Other</button></div>}{om && <Field label="Model name" value={r.model} onChange={(model) => set({ model })} max={30} />}{err(e.model)}</section>}
     {r.model && <section className="stack"><div><h2>Colour</h2><p className="small muted">Your app and emergency page change to match.</p></div><div className="swatches">{coloursFor(r.model).map((c) => { const on = r.colour === c.name; const light = ["White", "Yellow"].includes(c.name); return <button type="button" key={c.name} aria-pressed={on} onClick={() => set({ colour: c.name, theme: c.theme })}><i style={{ background: c.hex, color: light ? "#12183A" : "#fff" }}>{on && <Check aria-hidden />}</i>{c.name}</button>; })}</div>{err(e.colour)}</section>}
+    {r.model && <div className="fields"><Field label="Date you bought it (optional, private)" type="date" value={r.bought || ""} onChange={(bought) => set({ bought })} error={e.bought} /></div>}
   </div>;
 }
 export function PapersForm({ r, set }: P) {
@@ -75,8 +77,8 @@ export function DocsForm({ r, set, e }: P) {
 export const PRIVACY_ROWS: [string, [keyof Privacy, string, string][]][] = [
   ["In an emergency", [["family", "Call buttons for family", "Names show. Numbers show only in the phone's call screen."], ["blood", "Blood group", ""], ["allergies", "Allergies", ""], ["medicines", "Medicines and conditions", ""], ["health", "Health insurance", "Company, policy number and helpline"]]],
   ["Contacting the owner", [["message", "Messages from strangers", "Opens WhatsApp or SMS"], ["mobile", "Mobile number", "Shown with a call button"], ["social", "Instagram and Facebook", ""], ["email", "Email", ""]]],
-  ["About the owner", [["photo", "Photo", "Helps people know who it is"], ["fullName", "Full name", "Off shows the first name"], ["area", "Area", ""]]],
+  ["About the owner", [["photo", "Photo", "Helps people know who it is"], ["fullName", "Full name", "Off shows the first name"], ["age", "Age", "Helps a doctor. Your date of birth never shows."], ["area", "Area", ""]]],
 ];
 export function PrivacyForm({ r, set }: Omit<P, "e">) {
-  return <div className="cards">{PRIVACY_ROWS.map(([t, rows]) => <section className="stack" key={t}><h2>{t}</h2><div className="card">{rows.map(([k, l, n]) => <Row key={k} title={l} note={n || undefined} end={<Toggle on={r.privacy[k]} label={l} onChange={(v) => set({ privacy: { ...r.privacy, [k]: v } })} />} />)}</div></section>)}</div>;
+  return <div className="cards">{PRIVACY_ROWS.map(([t, rows]) => <section className="stack" key={t}><h2>{t}</h2><div className="card">{rows.map(([k, l, n]) => <Row key={k} title={l} note={n || undefined} end={<Toggle on={!!r.privacy[k]} label={l} onChange={(v) => set({ privacy: { ...r.privacy, [k]: v } })} />} />)}</div></section>)}</div>;
 }

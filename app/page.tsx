@@ -4,7 +4,7 @@ import Link from "next/link";
 import Price, { HeroPrice, Promo } from "@/components/Price";
 import { RealSticker } from "@/components/ui";
 import { FEATURES, SAMPLE_CODE } from "@/lib/data";
-const QA = [["Can strangers see my phone number?", "You decide. Turn it off at any time in your account."], ["Who can open my documents?", "You choose for each one: anyone who scans, police with your code, or nobody."], ["What if I do not renew?", "Call 112, family and medical details keep working."], ["Does it detect a crash?", "No. It helps the person who finds you."], ["Does the helper need an app?", "No. Any phone camera opens the page."], ["I lost my sticker. What now?", "Log in and stop it in one tap, or get a new code."]];
+const QA = [["Can strangers see my phone number?", "You decide. Turn it off at any time in your account."], ["Who can open my documents?", "You choose for each one: anyone who scans, only police, or nobody. Police need the 6-digit code that you show them."], ["What if I do not renew?", "Call 112, family and medical details keep working."], ["Does it detect a crash?", "No. It helps the person who finds you."], ["Does the helper need an app?", "No. Any phone camera opens the page."], ["I lost my sticker. What now?", "Log in and stop it in one tap, or get a new code."]];
 const SEES = [["Call 112 and your family", "The two biggest buttons on the page"], ["Blood group, allergies and medicines", "So a doctor can treat you faster"], ["What to do until help comes", "In English and Tamil"], ["A way to message you", "For parking, or lights left on"]];
 const HOST = process.env.VERCEL_PROJECT_PRODUCTION_URL || "ridesafe.com";
 export default function Landing() {
