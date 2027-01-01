@@ -11,6 +11,7 @@ QR stickers for helmet, bike and car. Anyone can scan one to call 112 and the ri
 | Package page | `/owner/plan` |
 | Contact requests and police report | `/owner/requests` |
 | A family contact's private page | `/family/TOKEN` |
+| Sales manager | `/sales` (selling link `/r/CODE`) |
 | Admin | `/admin` (plans and offers at `/admin/plans`, income and expenses at `/admin/money`) |
 
 ## Run it

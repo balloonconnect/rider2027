@@ -5,9 +5,9 @@ const URL_ = process.env.NEXT_PUBLIC_SUPABASE_URL || ""; const KEY = process.env
 let c: SupabaseClient | null = null;
 /** Only the admin signs in this way. Owners use their mobile number and PIN. */
 export const auth = () => (c ??= createClient(URL_, KEY, { auth: { flowType: "pkce", storageKey: "ridesafe-admin" } }));
-export type AdminRider = { id: string; code: string; name: string; mobile: string; plate: string; vehicle: string; area: string; address: string; kind: string; joined: string; ends: string; stopped: boolean; paused: boolean; stolen: boolean; scans: number };
+export type AdminRider = { id: string; code: string; name: string; mobile: string; plate: string; vehicle: string; area: string; address: string; kind: string; joined: string; ends: string; stopped: boolean; paused: boolean; sellerId?: string | null; stolen: boolean; scans: number };
 export type Lead = { id: string; name: string; mobile: string; plate: string; vehicle: string; step: string; status: "New" | "Contacted"; at: string };
-export type AdminOrder = Order & { riderId: string; qty: Record<string, number>; name: string; mobile: string; plate: string; code: string; words: string; colour: string };
+export type AdminOrder = Order & { riderId: string; qty: Record<string, number>; name: string; mobile: string; plate: string; code: string; words: string; colour: string; seller?: string | null; commission?: number | null };
 export type AdminData = { riders: AdminRider[]; rider_count: number; orders: AdminOrder[]; scans: { at: string; name: string; plate: string; code: string }[]; leads: Lead[]; log: { at: string; who: string; what: string }[]; admins: string[]; settings: Shop };
 async function rpc<T>(fn: string, args?: object): Promise<T> { const { data, error } = await auth().rpc(fn, args); if (error) throw new Error(error.message); return data as T; }
 export const loadAdmin = () => rpc<AdminData>("admin_data");
@@ -22,13 +22,19 @@ export type Safety = { reports: import("./db").Report[]; requests: (Seen & { id:
 export const adminSafety = () => rpc<Safety>("admin_safety");
 export const adminGuard = (what: string, id: string, days = 0) => rpc<boolean>("admin_guard", { p_do: what, p_id: id, p_days: days });
 export type OfferRow = Offer & { id: string; code: string; starts: string; most: number | null; on: boolean; used: number };
-export type Entry = { id: string; kind: "income" | "expense"; amount: number; category: string; note: string; date: string; order: string | null; gone: boolean };
+export type Entry = { id: string; kind: "income" | "expense"; amount: number; category: string; note: string; date: string; order: string | null; payout?: boolean; gone: boolean };
 export type Business = { phones: number; offers: OfferRow[]; ledger: Entry[] };
 export const adminBusiness = () => rpc<Business>("admin_business");
 export const adminOffer = (id: string | null, d: object) => rpc<boolean>("admin_offer", { p_id: id, p_data: d });
 export const adminOfferDelete = (id: string) => rpc<boolean>("admin_offer_delete", { p_id: id });
 export const adminEntry = (id: string | null, d: object) => rpc<boolean>("admin_entry", { p_id: id, p_data: d });
 export const adminEntryDelete = (id: string) => rpc<boolean>("admin_entry_delete", { p_id: id });
+export type Seller = import("./sales").SalesPage & { id: string; mobile: string; active: boolean; sold: number };
+export const adminSellers = () => rpc<Seller[]>("admin_sellers");
+export const adminSeller = (id: string | null, d: object, pin: string) => rpc<boolean>("admin_seller", { p_id: id, p_data: d, p_pin: pin });
+export const adminPayout = (id: string, amount: number, date: string, note: string) => rpc<boolean>("admin_payout", { p_id: id, p_amount: amount, p_date: date, p_note: note });
+export const adminPayoutDelete = (id: string) => rpc<boolean>("admin_payout_delete", { p_id: id });
+export const adminSoldBy = (id: string, seller: string | null) => rpc<boolean>("admin_sold_by", { p_id: id, p_seller: seller });
 export const adminPush = (s: PushSubscriptionJSON) => rpc<boolean>("admin_push", { p_sub: s });
 export const adminNewCode = (id: string) => rpc<string>("admin_new_code", { p_id: id });
 export const adminDelete = (kind: "rider" | "order" | "lead", id: string) => rpc<boolean>("admin_delete", { p_kind: kind, p_id: id });

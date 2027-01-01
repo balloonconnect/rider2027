@@ -11,7 +11,7 @@ export type Found = { code: string; first: string; vehicle: string };
 export type Note = { text: string; photo: string | null; voice: string | null; at: string; first: string; plate: string };
 export type Refused = { error: "wrong" | "locked" };
 export type Mine = { rider: Rider; orders: Order[] };
-async function call<T>(fn: string, body: object, wait = 15000): Promise<T> {
+export async function call<T>(fn: string, body: object, wait = 15000): Promise<T> {
   const r = await fetch(`${URL_}/rest/v1/rpc/${fn}`, { method: "POST", headers: { apikey: KEY, "Content-Type": "application/json" }, body: JSON.stringify(body), cache: "no-store", signal: AbortSignal.timeout(wait) });
   if (!r.ok) throw new Error((await r.json().catch(() => null))?.message || "http_" + r.status);
   const t = await r.text(); return (t ? JSON.parse(t) : null) as T;
@@ -25,7 +25,7 @@ export const db = {
   order: (key: string, kind: Order["kind"], qty: Record<string, number>, address: string, code = "") => call<Mine>("place_order", { p_key: key, p_kind: kind, p_qty: qty, p_address: address, p_code: code }),
   checkOffer: (code: string, kind: string) => call<Offer | { error: "busy" | "none" }>("check_offer", { p_code: code, p_kind: kind }),
   payRef: (key: string, id: string, ref: string) => call<Mine>("pay_ref", { p_key: key, p_id: id, p_ref: ref }),
-  signUp: (key: string, pin: string, rider: Rider, lead: string) => call<Mine>("sign_up", { p_key: key, p_pin: pin, p_data: rider, p_lead: lead }),
+  signUp: (key: string, pin: string, rider: Rider, lead: string, ref = "") => call<Mine>("sign_up", { p_key: key, p_pin: pin, p_data: rider, p_lead: lead, p_ref: ref }),
   login: (mobile: string, pin: string, key: string) => call<Mine | Refused>("login", { p_mobile: mobile, p_pin: pin, p_key: key }),
   setPin: (key: string, old: string, pin: string) => call<Mine | Refused>("set_pin", { p_key: key, p_old: old, p_new: pin }),
   logout: (key: string) => call<null>("logout", { p_key: key }),

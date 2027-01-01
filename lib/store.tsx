@@ -1,6 +1,7 @@
 "use client";
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { SAMPLE_CODE, type Order, type Rider, type Shop } from "./data";
+import { dropRef, readRef } from "./sales";
 import { db, makeKey, type Mine, type Refused } from "./db";
 
 /** Keeps a copy on this phone, so the app opens without internet, and saves every change to the database. */
@@ -56,7 +57,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     ...s, ready, full, saving, problem, setRider, sample: s.rider?.code === SAMPLE_CODE, online: !!s.key && !s.dirty,
     openSample: () => import("./data").then(({ SAMPLE }) => put({ ...EMPTY, rider: structuredClone(SAMPLE) })),
     /** Saves the rider, then asks for the first-year order. True when the order was made too. */
-    create: async (r, pin, lead, o, code) => { const key = makeKey(); take(key, await db.signUp(key, pin, r, lead)); if (!o) return false; try { take(key, await db.order(key, "plan", {}, r.address, code)); ping(); return true; } catch { return false; } },
+    create: async (r, pin, lead, o, code) => { const key = makeKey(); take(key, await db.signUp(key, pin, r, lead, readRef()?.code)); dropRef(); if (!o) return false; try { take(key, await db.order(key, "plan", {}, r.address, code)); ping(); return true; } catch { return false; } },
     login: async (mobile, pin) => { const k = makeKey(); const m = await db.login(mobile, pin, k); if (refused(m)) return m.error; take(k, m); return ""; },
     setPin: async (old, pin) => { const k = await settled(); const m = await db.setPin(k, old, pin); if (refused(m)) return m.error; take(k, m); return ""; },
     logout: async () => { const k = read().key; if (k) { await settled(); await db.logout(k); } try { localStorage.removeItem(KEY); } catch { /* nothing to remove */ } setS(EMPTY); },

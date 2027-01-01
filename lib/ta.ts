@@ -2,6 +2,8 @@ import { WORDS } from "./ta-words";
 /** One line for each sentence: English = Tamil. {1}, {2} are names, numbers or dates. */
 const exact = new Map<string, string>(); const shapes: [RegExp, string][] = [];
 for (const l of WORDS.split("\n")) { const i = l.indexOf(" = "); if (i < 1) continue; const en = l.slice(0, i).trim(), ta = l.slice(i + 3).trim(); if (/\{\d\}/.test(en)) shapes.push([new RegExp("^" + en.replace(/[.*+?^$()|[\]\\]/g, "\\$&").replace(/\{\d\}/g, "(.*?)") + "$"), ta]); else exact.set(en, ta); }
+// The most exact sentence wins.
+shapes.sort((a, b) => b[0].source.replace(/\(\.\*\?\)/g, "").length - a[0].source.replace(/\(\.\*\?\)/g, "").length);
 const M: Record<string, string> = { Jan: "ஜனவரி", Feb: "பிப்ரவரி", Mar: "மார்ச்", Apr: "ஏப்ரல்", May: "மே", Jun: "ஜூன்", Jul: "ஜூலை", Aug: "ஆகஸ்ட்", Sep: "செப்டம்பர்", Sept: "செப்டம்பர்", Oct: "அக்டோபர்", Nov: "நவம்பர்", Dec: "டிசம்பர்" };
 const date = (s: string) => s.replace(/\b(\d{1,2}) (Jan|Feb|Mar|Apr|May|June?|July?|Aug|Sept?|Oct|Nov|Dec)\b/g, (_, d, m) => `${d} ${M[m] || M[m.slice(0, 3)]}`).replace(/\b(\d{1,2}:\d{2}(?::\d{2})?) ?([ap]m)\b/gi, (_, t, p) => `${/a/i.test(p) ? "மு.ப." : "பி.ப."} ${t}`);
 function look(s: string, deep = 0): string {
