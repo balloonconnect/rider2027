@@ -1,6 +1,6 @@
 "use client";
 import { Logo, Mark } from "./Logo";
-import { ArrowLeft, Bike, FileCheck, ChevronRight, CircleUserRound, Eye, FileText, House, MapPin, Package, QrCode, ShoppingBag, Wrench, type LucideIcon } from "lucide-react";
+import { ArrowLeft, Bike, FileCheck, ChevronRight, CircleUserRound, Eye, FileText, House, MapPin, Package, QrCode, ShoppingBag, Wrench, type LucideIcon, Siren } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import QRCode from "qrcode";
@@ -66,7 +66,7 @@ export function Modal({ title, children, onClose }: { title: string; children: R
 /** Same pages as the bottom bar, as a side menu for computers and tablets on their side. */
 export function SideNav({ name }: { name: string }) {
   const p = usePathname();
-  const items: [string, string, LucideIcon][] = [["/owner", "Home", House], ["/owner/sticker", "My sticker", QrCode], ["/owner/documents", "Documents", FileText], ["/owner/privacy", "Privacy", Eye], ["/owner/vehicles", "My vehicles", Bike], ["/owner/papers", "Paper requests", FileCheck], ["/owner/service", "Service", Wrench], ["/owner/ride", "Ride message", MapPin], ["/owner/orders", "My orders", Package], ["/owner/shop", "Order stickers", ShoppingBag], ["/owner/account", "Account", CircleUserRound]];
+  const items: [string, string, LucideIcon][] = [["/owner", "Home", House], ["/owner/sticker", "My sticker", QrCode], ["/owner/documents", "Documents", FileText], ["/owner/privacy", "Privacy", Eye], ["/owner/vehicles", "My vehicles", Bike], ["/owner/requests", "Contact requests", Siren], ["/owner/papers", "Paper requests", FileCheck], ["/owner/service", "Service", Wrench], ["/owner/ride", "Ride message", MapPin], ["/owner/orders", "My orders", Package], ["/owner/shop", "Order stickers", ShoppingBag], ["/owner/account", "Account", CircleUserRound]];
   return <nav className="side owner-side noprint" aria-label="Main menu"><Link href="/" className="title brand"><Logo on="dark" width={168} /></Link>{items.map(([h, l, I]) => <Link key={h} href={h} aria-current={p === h ? "page" : undefined}><I size={20} aria-hidden />{l}</Link>)}<span style={{ flex: 1 }} /><span className="small" style={{ padding: "8px 14px" }}>{name}</span></nav>;
 }
 /** Real-size sticker, in millimetres. */
