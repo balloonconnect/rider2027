@@ -2,6 +2,7 @@
 import { Check, ExternalLink, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { BIKES, CARS, coloursFor, DOCS, type DocKind, type Privacy, type Rider } from "@/lib/data";
+import { isFolder } from "@/lib/drive";
 import { useShop } from "@/lib/store";
 import { cleanPlate, mobile10, safeLink, today, yearsSince } from "@/lib/util";
 import PhotoCrop from "./PhotoCrop";
@@ -75,7 +76,7 @@ export const cleanDocs = (r: Rider): Rider["docs"] => Object.fromEntries(DOCS.fi
 export function DocsForm({ r, set, e }: P) {
   const up = (k: DocKind, p: object) => set({ docs: { ...r.docs, [k]: { ...(r.docs[k] || { link: "", qr: false, police: true }), ...p } } });
   return <div className="cards">{DOCS.map(([k, l]) => { const d = r.docs[k]; const has = !!d?.link.trim(); const open = has && safeLink(d!.link); return <section className="card pad stack" key={k}><div className="split"><h2>{l}</h2>{open && <a className="textbtn" href={open} target="_blank" rel="noopener noreferrer" aria-label={"Open " + l}><ExternalLink size={18} aria-hidden /> Open</a>}</div>
-    <Field label="Google Drive link" value={d?.link || ""} onChange={(link) => up(k, { link })} error={e["d" + k]} placeholder="https://drive.google.com/..." max={400} autoComplete="off" />
+    <Field label="Google Drive link" value={d?.link || ""} onChange={(link) => up(k, { link })} error={e["d" + k]} placeholder="https://drive.google.com/..." max={400} autoComplete="off" />{has && isFolder(d!.link) && <p className="panel amber">This is a folder, so it cannot open as a picture. Open the file itself, tap Share, and copy that link.</p>}
     <div className={"switches" + (has ? "" : " off")}><div className="split"><span><b>Anyone who scans</b><br /><span className="small muted">Shows on your QR page</span></span><Toggle on={has && !!d?.qr} label={l + ": anyone who scans"} onChange={(qr) => has && up(k, { qr })} /></div><div className="split"><span><b>Police</b><br /><span className="small muted">Opens with your police code</span></span><Toggle on={has && !!d?.police} label={l + ": police"} onChange={(police) => has && up(k, { police })} /></div></div></section>; })}</div>;
 }
 export const PRIVACY_ROWS: [string, [keyof Privacy, string, string][]][] = [

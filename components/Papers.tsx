@@ -1,12 +1,13 @@
 "use client";
-import { ExternalLink, Phone as PhoneIcon, RefreshCw } from "lucide-react";
+import { Phone as PhoneIcon, RefreshCw } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { DOCS, type DocKind, type PublicRider } from "@/lib/data";
 import { db, type PaperAsk, type PaperState } from "@/lib/db";
 import { sessionId, solve } from "@/lib/guard";
 import type { makeT } from "@/lib/i18n";
-import { mobile10, safeLink, showMobile, wa } from "@/lib/util";
+import { mobile10, showMobile, wa } from "@/lib/util";
+import DocList from "./DocList";
 import { when } from "./Requests";
 import { Chip, Choice, Field, Row, Top } from "./ui";
 const NAME = Object.fromEntries(DOCS) as Record<DocKind, string>;
@@ -49,6 +50,6 @@ function PapersWait({ token, r, onBack, again, t }: { token: string; r: PublicRi
   useEffect(() => { let on = true; if (sample) { const x = setTimeout(() => on && setS({ status: "Allowed", until: new Date(Date.now() + 86400000).toISOString(), docs: [{ kind: "rc", link: "" }, { kind: "insurance", link: "" }] }), 4000); return () => { on = false; clearTimeout(x); }; } const load = () => db.papersStatus(token).then((x) => { if (on) { setS(x); setFail(false); } }).catch(() => on && setFail(true)); load(); const i = setInterval(() => document.visibilityState === "visible" && load(), 6000); return () => { on = false; clearInterval(i); }; }, [token, sample]);
   const k = s === undefined ? "Opening" : s?.status || "Ended"; const H = { Opening: "Opening...", Waiting: "Waiting for an answer", Allowed: `Documents for ${r.plate}`, Refused: "The owner did not allow this", Ended: "This access has ended" }[k]; const P = { Opening: "", Waiting: "The owner or RideSafe may call you to check. Keep this page open, or come back to it on this phone.", Allowed: sample ? "This is a sample, so the files do not open." : s && "until" in s && s.until ? `You can open these until ${when(s.until)}.` : "", Refused: "If you need them for an emergency, ask the police or call 112.", Ended: "Ask again if you still need them." }[k];
   return <><Top title="Documents" onBack={onBack} /><main className="body narrow"><div className="stack tight" role="status"><h1>{H}</h1><p className="muted">{P}</p></div>{fail && <p className="panel sos" role="alert">{t("aNet")}</p>}{k === "Waiting" && <p className="small muted" style={{ display: "flex", gap: 8, alignItems: "center" }}><RefreshCw size={16} aria-hidden /> This page checks by itself.</p>}
-    {s && "docs" in s && s.docs && <div className="card">{s.docs.map((d) => <a className="row" key={d.kind} href={sample ? "#" : safeLink(d.link)} target={sample ? undefined : "_blank"} rel="noopener noreferrer" onClick={(e) => sample && e.preventDefault()}><span className="t strong">{t(d.kind)}</span><ExternalLink size={20} color="var(--muted)" aria-hidden /></a>)}</div>}
+    {s && "docs" in s && s.docs && <DocList docs={s.docs} label={t} onSample={sample ? () => {} : undefined} />}
     {(k === "Refused" || k === "Ended") && <button className="btn quiet" onClick={again}>Ask again</button>}<div className="card"><Row icon={PhoneIcon} title={t("g112")} href="tel:112" /></div></main></>;
 }
