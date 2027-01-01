@@ -3,7 +3,7 @@ import { MessageCircle, RefreshCw } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Biker } from "@/components/Gate";
-import { Chip, Field, QR } from "@/components/ui";
+import { Chip, Field } from "@/components/ui";
 import type { Order } from "@/lib/data";
 import { accessBy, clock } from "@/lib/offers";
 import { useShop, useStore } from "@/lib/store";
@@ -12,15 +12,13 @@ const TEXT: Record<Order["status"], [string, "good" | "amber" | "off"]> = { "To 
 function Pay({ o }: { o: Order }) {
   const shop = useShop(); const { payRef } = useStore(); const [ref, setRef] = useState(o.payRef); const [err, setErr] = useState(""); const [busy, setBusy] = useState(false); const [copied, setCopied] = useState(""); const [edit, setEdit] = useState(!o.payRef);
   const late = !!o.refAt && accessBy(o.refAt).getTime() < Date.now(); if (!shop || shop === "failed") return null;
-  const link = `upi://pay?pa=${encodeURIComponent(shop.upi)}&pn=${encodeURIComponent(shop.payee)}&am=${o.total}.00&cu=INR&tn=${encodeURIComponent(o.id)}`;
   const save = async () => { if (!/^[A-Za-z0-9]{8,35}$/.test(ref.replace(/\s/g, ""))) return setErr("Type the 12-digit UPI reference from your payment app."); setBusy(true); setErr(""); try { await payRef(o.id, ref); setEdit(false); } catch { setErr("That did not save. Check your internet and try again."); } setBusy(false); };
   const help = shop.whatsapp && <a className="btn quiet" href={wa(shop.whatsapp, `RideSafe order ${o.id}, ${rupees(o.total)}.${o.payRef ? ` I have paid. UPI reference ${o.payRef}.` : " I need help with payment."}`)} target="_blank" rel="noopener noreferrer"><MessageCircle size={20} aria-hidden /> {o.payRef ? "Tell us on WhatsApp" : "Get help on WhatsApp"}</a>;
   if (!o.total) return <div className="stack"><div className="panel good"><p><b>No payment needed.</b><br />{late ? "Please tell us on WhatsApp so we can check it now." : o.refAt ? `We check your order by ${clock(accessBy(o.refAt))}.` : "We are checking your order."}<br />Until then, people who scan see only Call 112.</p></div>{help}</div>;
   if (!edit) return <div className="stack"><div className="panel good"><p><b>{late ? "We are sorry, this is taking longer." : "Thank you. Your access starts within 12 hours."}</b><br />{late ? "Please tell us on WhatsApp so we can check it now." : o.refAt ? `We check the payment by ${clock(accessBy(o.refAt))}.` : "We are checking your payment."} {`UPI reference ${o.payRef}.`}<br />Until then, people who scan see only Call 112.</p></div>{help}<button className="small" style={{ minHeight: 44, textDecoration: "underline" }} onClick={() => setEdit(true)}>Change the reference</button></div>;
   if (!shop.upi) return <div className="stack"><p>We will contact you about payment.</p>{help}</div>;
-  return <div className="stack wide"><div className="stack tight"><h2>{`1. Pay ${rupees(o.total)}`}</h2><p className="muted">{`Check that the name shows as ${shop.payee}.`}</p></div><a className="btn" href={link}>Pay with a UPI app</a>
-    <div style={{ background: "#fff", borderRadius: 14, padding: 12, width: 220, margin: "0 auto" }}><QR value={link} /></div><p className="small muted center">On a computer? Scan this with your UPI app.</p>
-    <button className="btn quiet" onClick={async () => { try { await navigator.clipboard.writeText(shop.upi); setCopied("Copied."); } catch { setCopied(shop.upi); } }}>{`Copy UPI ID: ${shop.upi}`}</button>{copied && <p role="status" className="small center">{copied}</p>}
+  return <div className="stack wide"><div className="stack tight"><h2>{`1. Pay ${rupees(o.total)}`}</h2><p className="muted">{`Copy our UPI ID and pay in any UPI app. Check that the name shows as ${shop.payee}.`}</p></div>
+    <button className="btn" onClick={async () => { try { await navigator.clipboard.writeText(shop.upi); setCopied("Copied. Open your UPI app and paste it."); } catch { setCopied(shop.upi); } }}>{`Copy UPI ID: ${shop.upi}`}</button>{copied && <p role="status" className="small center">{copied}</p>}
     <div className="stack"><h2>2. Tell us you paid</h2><Field label="UPI reference (UTR) from your payment app" value={ref} onChange={(v) => { setRef(v); setErr(""); }} error={err} max={40} inputMode="text" autoComplete="off" /><button className="btn" disabled={busy} onClick={save}>{busy ? "Saving..." : "I have paid"}</button></div>{help}</div>;
 }
 export default function Page() {

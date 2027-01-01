@@ -21,6 +21,8 @@ type LocState = "idle" | "busy" | "denied" | "weak";
 type View = "main" | "help" | "message" | "docs" | "police" | "ask" | "asked";
 
 /** This page must open even if an older account has a detail missing. */
+/** Owners often type "No" when they have no allergy. */
+const NONE = /^(no|none|nil|na|n\/a|nothing|no allerg(y|ies)|இல்லை)[.!]?$/i;
 const whole = (x: PublicRider): PublicRider => { const y = { ...x, contacts: x.contacts || [], docs: x.docs || [] }; for (const k of ["first", "name", "plate", "vehicle", "blood", "allergies", "medicines", "conditions", "mobile", "email", "instagram", "facebook", "link", "area", "insuranceEnds"] as const) y[k] = y[k] ?? ""; y.contacts = y.contacts.map((c) => ({ name: c.name || "Family", relation: c.relation || "", mobile: c.mobile || "" })); return y; };
 export default function Emergency({ code, direct = false }: { code: string; direct?: boolean }) {
   const { ready, rider, key } = useStore(); const [refused, setRefused] = useState<"" | "blocked" | "busy">(""); const [asked, setAsked] = useState<Asked | null>(null);
@@ -119,7 +121,7 @@ export default function Emergency({ code, direct = false }: { code: string; dire
       </div><div className="col">
       {(r.blood || r.age != null || r.allergies || r.medicines || r.conditions) && <section className="stack"><h2>{t("medic")}</h2><div className="card">
         {r.blood && <div className="row"><span className="blood">{r.blood}</span><span className="strong">{t("blood")}</span></div>}{r.age != null && <div className="row"><span className="t strong">{t("age", { a: r.age })}</span></div>}
-        {r.allergies && <Row icon={TriangleAlert} tone="var(--sos-text)" title={t("allergic", { x: r.allergies })} note={t("allergyNote")} />}
+        {r.allergies && (NONE.test(r.allergies.trim()) ? <Row icon={HeartPulse} title={t("noAllergy")} note={t("allergyNote")} /> : <Row icon={TriangleAlert} tone="var(--sos-text)" title={t("allergic", { x: r.allergies })} note={t("allergyNote")} />)}
         {r.medicines && <Row icon={Pill} title={t("medicines")} note={r.medicines} />}{r.conditions && <Row icon={HeartPulse} title={t("conditions")} note={r.conditions} />}</div></section>}
       {r.health?.company && <section className="stack"><h2>{t("health")}</h2><div className="card">{([["company", r.health.company], ["policy", r.health.policy], ["holder", r.health.holder], ["valid", showDate(r.health.ends)], ["cover", r.health.cover && "₹" + r.health.cover]] as const).filter((x) => x[1]).map(([k, v]) => <div className="row" key={k} style={{ minHeight: 0 }}><span className="t"><span className="small muted">{t(k)}</span><span className="strong">{v}</span></span></div>)}
         {r.health.helpline && <a className="row" href={isSample ? "#" : "tel:" + r.health.helpline.replace(/\s/g, "")} onClick={guard("call the insurance helpline")}><PhoneIcon color="var(--act)" aria-hidden /><span className="t"><span className="strong">{t("helpline")}</span><span className="small muted">{r.health.helpline}</span></span></a>}</div></section>}
