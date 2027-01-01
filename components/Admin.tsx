@@ -1,34 +1,54 @@
 "use client";
 import { Bike, Building2, CalendarClock, Languages, LayoutDashboard, Package, QrCode, ShieldCheck, Tag, TicketPercent, UserCog, Users, type LucideIcon } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { BIKES, CARS, COLOURS, coloursFor, PRICES, SIZES, type Order } from "@/lib/data";
-import { COMPANIES, COUPONS, ORDERS, RIDERS, SCANS, TEAM, type DemoRider } from "@/lib/demo";
-import { useStore } from "@/lib/store";
+import { COMPANIES, COUPONS, TEAM } from "@/lib/demo";
+import { reason, rpc } from "@/lib/db";
 import { daysTo, rupees, showDate } from "@/lib/util";
-import { Chip, Modal, Plate } from "./ui";
+import { Chip, Field, Modal, Phone, Plate, Top } from "./ui";
+
+type AdminRider = { name: string; plate: string; vehicle: string; city: string; plan: string; ends: string; code: string; status: string };
+type All = { riders: AdminRider[]; orders: Order[]; scans: { at: string; plate: string; what: string; kind: string }[] };
+const TOKEN = "ridesafe-admin"; const token = { get: () => { try { return sessionStorage.getItem(TOKEN) || ""; } catch { return ""; } }, set: (t: string) => { try { if (t) sessionStorage.setItem(TOKEN, t); else sessionStorage.removeItem(TOKEN); } catch {} } };
 
 const NAV: [string, string, LucideIcon][] = [["overview", "Overview", LayoutDashboard], ["riders", "Riders", Users], ["renewals", "Renewals", CalendarClock], ["scans", "Scans", QrCode], ["orders", "Orders", Package], ["companies", "Company orders", Building2], ["coupons", "Coupons", TicketPercent], ["vehicles", "Vehicles and colours", Bike], ["prices", "Plans and prices", Tag], ["languages", "Languages", Languages], ["team", "Team", UserCog]];
 const STATUS = ["New", "Printing", "Posted", "Delivered"];
 const tone = (s: string) => (["Working", "Posted", "Delivered", "On"].includes(s) ? "good" : ["Emergency", "Stopped"].includes(s) ? "sos" : ["New", "Printing", "Plan ended", "Quote sent"].includes(s) ? "amber" : "off") as "good" | "sos" | "amber" | "off";
 const Table = ({ head, rows, empty = "Nothing here yet." }: { head: string[]; rows: React.ReactNode[][]; empty?: string }) => <div className="tablewrap" tabIndex={0} role="region" aria-label="Table"><table><thead><tr>{head.map((h) => <th key={h} scope="col">{h}</th>)}</tr></thead><tbody>{rows.length ? rows.map((r, i) => <tr key={i}>{r.map((c, k) => <td key={k}>{c}</td>)}</tr>) : <tr><td colSpan={head.length}>{empty}</td></tr>}</tbody></table></div>;
 
+/** Signs in with the team password. A one-time setup link (/admin#setup=...) lets the owner choose it. */
 export default function Admin({ section }: { section: string }) {
-  const { orders: mine, set } = useStore(); const [demo, setDemo] = useState<Order[]>(ORDERS); const [q, setQ] = useState(""); const [one, setOne] = useState<DemoRider | null>(null); const [brand, setBrand] = useState("Royal Enfield"); const [model, setModel] = useState("Super Meteor 650");
-  const orders = [...mine, ...demo]; const title = NAV.find((x) => x[0] === section)![1]; const has = (...a: string[]) => a.join(" ").toLowerCase().includes(q.trim().toLowerCase());
-  const move = (id: string, status: string) => { setDemo((d) => d.map((o) => (o.id === id ? { ...o, status } : o))); set((s) => ({ ...s, orders: s.orders.map((o) => (o.id === id ? { ...o, status } : o)) })); };
+  const [t, setT] = useState<string | null>(null); const [all, setAll] = useState<All | null>(null); const [err, setErr] = useState(""); const [setup, setSetup] = useState(""); const [p, setP] = useState(""); const [again, setAgain] = useState(""); const [busy, setBusy] = useState(false);
+  useEffect(() => { const c = location.hash.match(/^#setup=([0-9a-f]{32})$/)?.[1]; if (c) { setSetup(c); history.replaceState(history.state, "", location.pathname); } setT(c ? "" : token.get()); }, []);
+  const load = useCallback(async () => { if (!t) return; setErr(""); try { setAll(await rpc<All>("rs_admin_load", { t })); } catch (e) { if ((e as Error).message === "sign in") { token.set(""); setT(""); setAll(null); } else setErr(reason(e)); } }, [t]);
+  useEffect(() => { load(); }, [load]);
+  const enter = async (e: React.FormEvent) => {
+    e.preventDefault(); if (setup && p.length < 10) return setErr("Use at least 10 characters."); if (setup && p !== again) return setErr("The two passwords are not the same."); setBusy(true); setErr("");
+    try { const x = setup ? await rpc<string | null>("rs_admin_setup", { c: setup, p }) : await rpc<string | null>("rs_admin_login", { p }); if (!x) setErr(setup ? "This setup link has been used or is too old." : "That password is not right."); else { token.set(x); setSetup(""); setP(""); setAgain(""); setT(x); } } catch (x) { setErr(reason(x)); } setBusy(false);
+  };
+  const out = () => { if (t) rpc("rs_admin_out", { t }).catch(() => {}); token.set(""); setT(""); setAll(null); };
+  if (t === null) return null;
+  if (!t) return <Phone><Top title="RideSafe admin" back="/" /><main className="body"><div className="stack tight"><h1>{setup ? "Choose the admin password" : "Sign in"}</h1><p className="muted">{setup ? "At least 10 characters. Save it in your password manager." : "For the RideSafe team only."}</p></div><form className="stack wide" onSubmit={enter}><Field label="Password" type="password" value={p} onChange={setP} autoComplete={setup ? "new-password" : "current-password"} />{setup && <Field label="Password again" type="password" value={again} onChange={setAgain} autoComplete="new-password" />}{err && <p role="alert" className="small" style={{ color: "var(--sos-text)" }}>{err}</p>}<button className="btn" disabled={busy || !p}>{busy ? "Checking..." : setup ? "Save password" : "Sign in"}</button></form></main></Phone>;
+  if (!all) return <Phone><Top title="RideSafe admin" /><main className="body"><p role="status" className="muted">{err || "Opening..."}</p>{err && <button className="btn" onClick={load}>Try again</button>}</main></Phone>;
+  return <Board section={section} all={all} err={err} out={out} move={async (i, s) => { const old = all; setErr(""); setAll({ ...all, orders: all.orders.map((o) => (o.id === i ? { ...o, status: s } : o)) }); try { await rpc("rs_admin_order", { t, i, s }); } catch (e) { setAll(old); setErr(reason(e)); } }} />;
+}
+
+function Board({ section, all: db, err, out, move }: { section: string; all: All; err: string; out: () => void; move: (id: string, status: string) => void }) {
+  const { riders: RIDERS, orders, scans: SCANS } = db; const [q, setQ] = useState(""); const [one, setOne] = useState<AdminRider | null>(null); const [brand, setBrand] = useState("Royal Enfield"); const [model, setModel] = useState("Super Meteor 650");
+  const title = NAV.find((x) => x[0] === section)![1]; const has = (...a: string[]) => a.join(" ").toLowerCase().includes(q.trim().toLowerCase());
   const soon = RIDERS.filter((r) => daysTo(r.ends) <= 30).sort((a, b) => a.ends.localeCompare(b.ends));
   const search = <input className="search" type="search" aria-label="Search" placeholder="Search name, plate or city" value={q} onChange={(e) => setQ(e.target.value)} />;
   const orderTable = (list: Order[]) => <Table head={["Order", "Rider", "Items", "Send to", "Total", "Status"]} rows={list.map((o) => [o.id, <>{o.name}<br /><span className="muted">{o.plate}</span></>, o.items, o.address, rupees(o.total), <select key={o.id} aria-label={"Status of " + o.id} className="search" style={{ width: 130 }} value={o.status} onChange={(e) => move(o.id, e.target.value)}>{STATUS.map((s) => <option key={s}>{s}</option>)}</select>])} />;
   const all = { ...BIKES, ...Object.fromEntries(Object.entries(CARS).map(([k, v]) => [k in BIKES ? k + " cars" : k, v])) };
 
-  return <><div className="banner">Demo admin. These riders are made up. A real sign-in and database come later.</div><div className="admin">
-    <nav className="side" aria-label="Admin"><p className="title grow" style={{ flex: "none", color: "#fff", display: "flex", gap: 10, padding: "4px 12px 20px" }}><ShieldCheck color="#FFB020" aria-hidden /> RideSafe</p>{NAV.map(([k, l, I]) => <Link key={k} href={k === "overview" ? "/admin" : "/admin/" + k} aria-current={section === k ? "page" : undefined}><I size={20} aria-hidden />{l}</Link>)}</nav>
+  return <>{["companies", "coupons", "team"].includes(section) && <div className="banner">Example only. This list is not connected yet.</div>}{err && <div className="banner" role="alert">{err}</div>}<div className="admin">
+    <nav className="side" aria-label="Admin"><p className="title grow" style={{ flex: "none", color: "#fff", display: "flex", gap: 10, padding: "4px 12px 20px" }}><ShieldCheck color="#FFB020" aria-hidden /> RideSafe</p>{NAV.map(([k, l, I]) => <Link key={k} href={k === "overview" ? "/admin" : "/admin/" + k} aria-current={section === k ? "page" : undefined}><I size={20} aria-hidden />{l}</Link>)}<button className="btn mini quiet" style={{ marginTop: 12 }} onClick={out}>Sign out</button></nav>
     <main className="main"><div className="bar"><h1>{title}</h1>{["riders", "orders"].includes(section) && search}</div>
       {section === "overview" && <><div className="tablewrap"><table><tbody>{[["Active riders", RIDERS.filter((r) => r.status === "Working").length, "riders"], ["Plans ending in 30 days", soon.filter((r) => daysTo(r.ends) >= 0).length, "renewals"], ["Orders to print or post", orders.filter((o) => ["New", "Printing"].includes(o.status)).length, "orders"], ["Emergency scans", SCANS.filter((s) => s.kind === "Emergency").length, "scans"]].map(([a, b, c]) => <tr key={a}><td style={{ width: "50%" }}>{a}</td><td className="title">{b}</td><td style={{ textAlign: "right" }}><Link className="btn mini quiet" style={{ display: "inline-flex" }} href={"/admin/" + c}>Open<span style={{ position: "absolute", clip: "rect(0 0 0 0)", width: 1, height: 1, overflow: "hidden" }}> {a}</span></Link></td></tr>)}</tbody></table></div><section className="stack"><h2>Orders to pack</h2>{orderTable(orders.filter((o) => ["New", "Printing"].includes(o.status)))}</section></>}
       {section === "riders" && <Table head={["Rider", "Number plate", "Vehicle", "City", "Plan", "Until", "Sticker", ""]} empty="No rider matches that search." rows={RIDERS.filter((r) => has(r.name, r.plate, r.plate.replace(/ /g, ""), r.city, r.vehicle)).map((r) => [r.name, r.plate, r.vehicle, r.city, r.plan, showDate(r.ends), <Chip key="c" tone={tone(r.status)}>{r.status}</Chip>, <button key="b" className="btn mini plain" aria-label={"Open " + r.name} onClick={() => setOne(r)}>Open</button>])} />}
       {section === "renewals" && <><p className="muted">Plans ending in the next 30 days, or already ended. Call 112, family and medical details keep working after a plan ends.</p><Table head={["Rider", "Plan", "Ends", "Time left"]} rows={soon.map((r) => { const k = daysTo(r.ends); return [r.name, r.plan, showDate(r.ends), <Chip key="c" tone={k < 0 ? "sos" : "amber"}>{k < 0 ? "Ended" : k + " days"}</Chip>]; })} /></>}
-      {section === "scans" && <Table head={["When", "Number plate", "Place", "What happened", "Type"]} rows={SCANS.map((s) => [s.at, s.plate, s.place, s.what, <Chip key="c" tone={tone(s.kind)}>{s.kind}</Chip>])} />}
+      {section === "scans" && <Table head={["When", "Number plate", "What happened", "Type"]} rows={SCANS.map((s) => [s.at, s.plate, s.what, <Chip key="c" tone={tone(s.kind)}>{s.kind}</Chip>])} />}
       {section === "orders" && orderTable(orders.filter((o) => has(o.name, o.plate, o.id, o.address)))}
       {section === "companies" && <Table head={["Company", "Bikes", "Price", "Status"]} rows={COMPANIES.map((c) => [c.name, c.bikes, c.price, <Chip key="c" tone={tone(c.status)}>{c.status}</Chip>])} />}
       {section === "coupons" && <Table head={["Code", "Discount", "Used", "Ends", "Status"]} rows={COUPONS.map((c) => [c.code, c.off, c.used, showDate(c.ends), <Chip key="c" tone={c.on ? "good" : "off"}>{c.on ? "On" : "Ended"}</Chip>])} />}

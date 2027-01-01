@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { publicView, SAMPLE, SAMPLE_CODE, type PublicRider } from "@/lib/data";
 import { makeT, type Lang } from "@/lib/i18n";
-import { readShare } from "@/lib/share";
+import { rpc } from "@/lib/db";
 import { useStore } from "@/lib/store";
 import { handle, safeLink, showDate, showMobile, wa } from "@/lib/util";
 import { Avatar, Choice, Field, Modal, Phone, Plate, Row, Top } from "./ui";
@@ -14,18 +14,22 @@ type View = "main" | "help" | "message" | "docs";
 
 export default function Emergency({ code }: { code: string }) {
   const { ready, rider } = useStore();
-  const [r, setR] = useState<PublicRider | null | undefined>(undefined); const [shared, setShared] = useState(false);
+  const [r, setR] = useState<PublicRider | null | undefined>(undefined); const [lost, setLost] = useState(false); const [again, setAgain] = useState(0);
   const [view, setView] = useState<View>("main"); const [lang, setLang] = useState<Lang>("en");
   const [place, setPlace] = useState<Place | null>(null); const [locState, setLocState] = useState<"idle" | "busy" | "no">("idle");
   const [sample, setSample] = useState("");
 
   useEffect(() => {
     if (!ready) return;
-    const s = location.hash.length > 1 ? readShare(location.hash) : null;
-    setShared(!!s && rider?.code !== code);
-    setR(rider && rider.code === code ? publicView(rider) : s ? s : code === SAMPLE_CODE ? publicView(SAMPLE) : null);
-    if (navigator.language?.startsWith("ta")) setLang("ta");
-  }, [ready, rider, code]);
+    if (rider && rider.code === code) return setR(publicView(rider)); if (code === SAMPLE_CODE) return setR(publicView(SAMPLE));
+    if (!/^[A-HJ-NP-Z2-9]{6}$/.test(code)) return setR(null);
+    let on = true; setLost(false); setR(undefined);
+    rpc<PublicRider | null>("rs_public", { c: code }).then((x) => { if (!on) return; setR(x && { ...x, photo: x.photo || undefined }); if (x) rpc("rs_scan", { c: code, what: "open" }).catch(() => {}); }).catch(() => { if (on) setLost(true); });
+    return () => { on = false; };
+  }, [ready, rider, code, again]);
+  useEffect(() => { if (navigator.language?.startsWith("ta")) setLang("ta"); }, []);
+  /** Notes that the sticker was used. Nothing about the person who scanned is kept. */
+  const note = (what: string) => { if (rider?.code !== code && code !== SAMPLE_CODE) rpc("rs_scan", { c: code, what }).catch(() => {}); };
   useEffect(() => { window.scrollTo(0, 0); }, [view]);
 
   const locate = useCallback(() => new Promise<Place | null>((ok) => {
@@ -37,22 +41,22 @@ export default function Emergency({ code }: { code: string }) {
     }, () => { setLocState("no"); ok(null); }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 30000 });
   }), []);
 
-  if (r === undefined) return <Phone night><div className="body center muted" role="status">Opening...</div></Phone>;
+  if (r === undefined) return <Waiting lost={lost} again={() => setAgain((x) => x + 1)} />;
   if (r === null) return <NotFound code={code} />;
 
-  const isSample = code === SAMPLE_CODE && !shared;
+  const isSample = code === SAMPLE_CODE;
   const t = makeT(lang); const n = r.first; const first = r.contacts[0];
   // The sample page must never start a real call or message.
   const guard = (what: string) => (e: React.MouseEvent) => { if (isSample) { e.preventDefault(); setSample(what); } };
   const Tel = ({ num, cls, children, what, onGo }: { num: string; cls: string; children: React.ReactNode; what: string; onGo?: () => void }) =>
-    <a className={cls} href={isSample ? "#" : "tel:" + num} onClick={(e) => { guard(what)(e); onGo?.(); }}>{children}</a>;
-  const sendLocation = async () => {
+    <a className={cls} href={isSample ? "#" : "tel:" + num} onClick={(e) => { guard(what)(e); note(num === "112" ? "112" : "family"); onGo?.(); }}>{children}</a>;
+  const sendLocation = async () => { note("location");
     const w = !isSample && first ? window.open("", "_blank") : null; const p = place || (await locate());
     if (isSample) return setSample("send your location to the family on WhatsApp");
     const msg = `${r.first} may be hurt. I scanned the RideSafe sticker on ${r.plate}.` + (p ? ` We are here: ${p.url}` : " Please call me."); const u = first ? wa(first.mobile, msg) : ""; if (w && u) w.location.href = u; else if (u) location.href = u;
   };
-  const help = () => { setView("help"); if (!place) locate(); };
-  const top = <>{(isSample || shared) && <div className="banner">{isSample ? "Sample page. Nothing here makes a real call." : "Test page. These details came from the link you opened."}</div>}</>;
+  const help = () => { note("help"); setView("help"); if (!place) locate(); };
+  const top = <>{isSample && <div className="banner">Sample page. Nothing here makes a real call.</div>}</>;
   const modal = sample && <Modal title="This is a sample" onClose={() => setSample("")}><p>On a real sticker, this would {sample}.</p><button className="btn" autoFocus onClick={() => setSample("")}>OK</button></Modal>;
   const wrap = (x: React.ReactNode) => <Phone theme={r.theme} night lang={lang}>{top}{x}{modal}</Phone>;
 
@@ -90,12 +94,12 @@ export default function Emergency({ code }: { code: string }) {
         {r.health.helpline && <a className="row" href={isSample ? "#" : "tel:" + r.health.helpline.replace(/\s/g, "")} onClick={guard("call the insurance helpline")}><PhoneIcon color="var(--act)" aria-hidden /><span className="t"><span className="strong">{t("helpline")}</span><span className="small muted">{r.health.helpline}</span></span></a>}</div></section>}
       {first && <section className="stack"><h2>{t("family")}</h2><div className="card">{r.contacts.map((c, i) => <ContactRow key={i} c={c} call={t("call")} Tel={Tel} />)}</div></section>}
       {(r.canMessage || r.showMobile || r.instagram || r.facebook || r.email || r.link) && <section className="stack"><h2>{t("contact", { n })}</h2><div className="card">
-        {r.canMessage && <Row icon={MessageCircle} title={t("message")} note={t("messageD")} onClick={() => setView("message")} />}
+        {r.canMessage && <Row icon={MessageCircle} title={t("message")} note={t("messageD")} onClick={() => { note("message"); setView("message"); }} />}
         {r.showMobile && r.mobile && <a className="row" href={isSample ? "#" : "tel:" + r.mobile} onClick={guard("call " + n)}><PhoneIcon color="var(--act)" aria-hidden /><span className="t"><span className="strong">{t("callOwner", { n })}</span><span className="small muted">{showMobile(r.mobile)}</span></span></a>}
         {r.email && <Row icon={Mail} title={t("email", { n })} note={r.email} href={"mailto:" + r.email} />}
         {([["Instagram", r.instagram, "https://instagram.com/"], ["Facebook", r.facebook, "https://facebook.com/"]] as const).map(([l, h, u]) => handle(h) && <a className="row" key={l} href={isSample ? "#" : u + encodeURIComponent(handle(h))} target={isSample ? undefined : "_blank"} rel="noopener noreferrer" onClick={guard("open " + l)}><Link2 color="var(--act)" aria-hidden /><span className="t"><span className="strong">{l}</span><span className="small muted">{handle(h)}</span></span></a>)}
         {safeLink(r.link) && <Row icon={Link2} title="Website" note={r.link} href={safeLink(r.link)} />}</div></section>}
-      <section className="stack"><h2>{t("vehicle")}</h2><div className="card"><Row icon={Car} title={r.vehicle || r.plate} note={r.plate} />{r.insuranceEnds && <Row icon={ShieldCheck} title={t("insured", { d: showDate(r.insuranceEnds) })} note={t("insuredD")} />}{r.canMessage && <Row icon={Lock} title={t("docs")} note={t("docsD")} onClick={() => setView("docs")} />}</div></section>
+      <section className="stack"><h2>{t("vehicle")}</h2><div className="card"><Row icon={Car} title={r.vehicle || r.plate} note={r.plate} />{r.insuranceEnds && <Row icon={ShieldCheck} title={t("insured", { d: showDate(r.insuranceEnds) })} note={t("insuredD")} />}{r.canMessage && <Row icon={Lock} title={t("docs")} note={t("docsD")} onClick={() => { note("docs"); setView("docs"); }} />}</div></section>
       <p className="small muted center">{r.ended ? t("ended") : t("foot", { n })}</p>
     </main></>);
 }
@@ -123,8 +127,13 @@ function Docs({ r, onBack, guard }: { r: PublicRider; onBack: () => void; guard:
     <div className="stack wide"><Field label="Your name" value={name} onChange={setName} autoComplete="name" /><Field label={i === 0 ? "Station and badge number" : i === 1 ? "Hospital" : "Reason"} value={place} onChange={setPlace} /></div>
     <div className="foot"><a className="btn" aria-disabled={!name.trim()} style={name.trim() ? {} : { opacity: 0.5, pointerEvents: "none" }} tabIndex={name.trim() ? 0 : -1} href={wa(r.mobile, text)} target="_blank" rel="noopener noreferrer" onClick={guard("send this request to the owner on WhatsApp")}><FileText size={20} aria-hidden /> Send request</a></div></main></>;
 }
+/** Call 112 works at once, even before the page loads or without internet. */
+function Waiting({ lost, again }: { lost: boolean; again: () => void }) {
+  return <Phone night><Top title="RideSafe" /><main className="body"><div className="stack tight" role="status"><h1>{lost ? "No connection" : "Opening..."}</h1><p className="muted">{lost ? "We could not load this rider's page. Calling 112 still works." : "Finding this rider."}</p></div>
+    <div className="stack"><a className="btn sos" href="tel:112"><PhoneIcon size={22} aria-hidden /> Someone hurt? Call 112</a>{lost && <button className="btn quiet" onClick={again}>Try again</button>}</div></main></Phone>;
+}
 function NotFound({ code }: { code: string }) {
-  return <Phone night><Top title="RideSafe" /><main className="body"><div className="stack tight"><h1>This sticker is not set up here</h1><p className="muted">Code {code.slice(0, 12)}. In this test version, a rider&apos;s page opens only on the phone where it was made, or from their test QR.</p></div>
+  return <Phone night><Top title="RideSafe" /><main className="body"><div className="stack tight"><h1>This sticker is not set up</h1><p className="muted">No rider uses code {code.slice(0, 12)}. It may have been replaced or deleted.</p></div>
     <div className="stack"><a className="btn sos" href="tel:112"><PhoneIcon size={22} aria-hidden /> Someone hurt? Call 112</a><Link className="btn quiet" href="/find">Check the code again</Link></div>
     <div className="card"><Row icon={PhoneIcon} title="You can still get help" note="112 works without RideSafe" /><Row icon={ShieldCheck} title="Look for an ID or phone" note="Many phones show emergency contacts when locked" /></div></main></Phone>;
 }

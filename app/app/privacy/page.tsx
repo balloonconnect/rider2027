@@ -7,7 +7,7 @@ import type { Privacy } from "@/lib/data";
 const G: [string, [keyof Privacy, string, string][]][] = [
   ["In an emergency", [["family", "Call buttons for family", "Names show. Numbers are not printed on the page, but the phone shows them when calling."], ["blood", "Blood group", ""], ["allergies", "Allergies", ""], ["medicines", "Medicines and conditions", ""], ["health", "Health insurance", "Company, policy number and helpline"]]],
   ["Contacting you", [["message", "Messages from strangers", "Opens WhatsApp or SMS to your number"], ["mobile", "Mobile number", "Shown with a call button"], ["social", "Instagram and Facebook", ""], ["email", "Email", ""]]],
-  ["About you", [["photo", "Photo", "Shown on this phone only for now"], ["fullName", "Full name", "Off shows your first name"], ["area", "Area", ""]]],
+  ["About you", [["photo", "Photo", ""], ["fullName", "Full name", "Off shows your first name"], ["area", "Area", ""]]],
 ];
 export default function Page() {
   return <Biker title="What strangers see" nav>{(r, set) => <><p className="muted">Anyone who scans your sticker sees what is on here.</p>

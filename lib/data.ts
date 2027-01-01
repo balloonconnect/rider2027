@@ -2,7 +2,6 @@ export type Theme = "RideSafe" | "Green" | "Blue" | "Red" | "Black" | "Silver" |
 export type Contact = { name: string; relation: string; mobile: string };
 export type Health = { company: string; policy: string; holder: string; ends: string; cover: string; helpline: string };
 export type ServiceEntry = { date: string; work: string[]; place: string; amount: string };
-export type Request = { id: string; who: string; name: string; place: string; at: string; status: "waiting" | "allowed" | "refused" };
 
 export type Privacy = {
   family: boolean; blood: boolean; allergies: boolean; medicines: boolean; health: boolean;
@@ -107,7 +106,7 @@ export const BLANK: Rider = {
   planEnds: "", joined: "", stickerColour: "amber", words: "Rider hurt?", stopped: false, stolen: false,
 };
 
-/** What a stranger may see. Everything the rider hides is removed here, before it is shown or shared. */
+/** What a stranger may see. rs_public in supabase/setup.sql applies the same rules for scans, so change both together. Everything the rider hides is removed here, before it is shown or shared. */
 export type PublicRider = {
   code: string; name: string; first: string; photo?: string; plate: string; vehicle: string; theme: Theme;
   contacts: Contact[]; blood: string; allergies: string; medicines: string; conditions: string; health: Health | null;
