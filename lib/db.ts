@@ -3,7 +3,7 @@ import type { Check } from "./guard";
 import type { Contact, DocKind, VehicleInfo, Order, PublicRider, Rider, Shop } from "./data";
 /** Every call to the Supabase database goes through here. The publishable key is safe to show; the tables cannot be read with it. */
 const URL_ = process.env.NEXT_PUBLIC_SUPABASE_URL || ""; const KEY = process.env.NEXT_PUBLIC_SUPABASE_KEY || "";
-export type Ask = { id: string; plate?: string; name: string; mobile: string; reason: string; message: string; lat: number | null; lng: number | null; acc: number | null; device?: string; ip?: string | null; session?: string; same?: number; opens?: number; consent?: { location: boolean; withdrawn?: string }; status: "New" | "Seen" | "Done" | "Withdrawn"; told: number; at: string };
+export type Ask = { id: string; plate?: string; name: string; mobile: string; reason: string; message: string; lat: number | null; lng: number | null; acc: number | null; device?: string; ip?: string | null; session?: string; same?: number; opens?: number; consent?: { location: boolean; withdrawn?: string }; status: "New" | "Seen" | "Done" | "Withdrawn"; answer?: "" | "Accepted" | "Declined"; by?: string; answeredAt?: string | null; told: number; at: string };
 /** Kept for a year, for a police complaint. */
 export type Report = { no: string; note: string; records: Ask[]; hash: string; at: string; owner: string; mobile: string; plate: string; vehicle: string; qr: string };
 export type MyAsks = { requests: Ask[]; reports: Report[]; phones: number; family: string[] };
@@ -51,10 +51,11 @@ export const db = {
   myPaper: (key: string, id: string, docs: DocKind[]) => call<PaperAsk[]>("my_paper", { p_key: key, p_id: id, p_docs: docs }),
   newCheck: () => call<Check | { error: "busy" }>("new_check", {}),
   askContact: (code: string, sid: string, d: object) => call<{ token: string; phones: number; contacts: Contact[] } | { error: "blocked" | "busy" | "off" | "check" | "consent" | "details" }>("ask_contact", { p_code: code, p_sid: sid, p_data: d }),
-  askStatus: (token: string) => call<{ told: number; status: string } | null>("ask_status", { p_token: token }),
+  askStatus: (token: string) => call<{ told: number; status: string; answer: "" | "Accepted" | "Declined"; contacts: Contact[] } | null>("ask_status", { p_token: token }),
   askWithdraw: (token: string) => call<boolean>("ask_withdraw", { p_token: token }),
   myAsks: (key: string) => call<MyAsks>("my_requests", { p_key: key }),
   seen: (key: string) => call<MyAsks>("my_request", { p_key: key, p_id: null, p_do: "Seen" }),
+  answerAsk: (key: string, id: string, ok: boolean) => call<MyAsks>("my_request", { p_key: key, p_id: id, p_do: ok ? "Accept" : "Decline" }),
   report: (key: string, ids: string[], note: string) => call<MyAsks>("my_report", { p_key: key, p_ids: ids, p_note: note }),
   savePush: (key: string, s: PushSubscriptionJSON) => call<boolean>("save_push", { p_key: key, p_sub: s }),
   familyLink: (key: string, mobile: string) => call<string>("family_link", { p_key: key, p_mobile: mobile }),
