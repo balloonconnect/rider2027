@@ -38,5 +38,5 @@ export default function Scan({ help = false }: { help?: boolean }) {
     <form className="stack wide" onSubmit={find}><div className="stack tight"><h1>{t("pTitle")}</h1><p className="muted">{t("pWhere")}</p></div>
       <label className="field"><span>{t("pLabel")}</span><span className="plate big"><i aria-hidden>IND</i><input value={v} onChange={(e) => { setV(e.target.value); setErr(""); }} placeholder="TN 38 AB 1234" maxLength={16} autoCapitalize="characters" autoComplete="off" autoCorrect="off" spellCheck={false} aria-invalid={!!err} /></span></label>
       {err && <p className="panel sos" role="alert">{err}</p>}<button className="btn" disabled={busy}><Search size={20} aria-hidden /> {busy ? t("pLook") : t("pGo")}</button></form>
-    {many.length > 0 && <section className="stack"><h2>{t("pMany")}</h2><div className="card">{many.map((m) => <Row key={m.code} title={m.first} note={m.vehicle} onClick={() => open(m.code)} />)}</div></section>}</main></Phone>;
+    {many.length > 0 && <section className="stack"><h2>{t("pMany")}</h2><div className="card">{many.map((m) => <Row key={m.code} title={m.first || m.vehicle} note={m.first ? m.vehicle : t("wait")} onClick={() => open(m.code)} />)}</div></section>}</main></Phone>;
 }

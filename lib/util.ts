@@ -11,6 +11,8 @@ export const daysTo = (iso: string) => {
   return Math.round((new Date(y, m - 1, d).getTime() - new Date(n.getFullYear(), n.getMonth(), n.getDate()).getTime()) / 86400000);
 };
 export const rupees = (n: number) => "₹" + n.toLocaleString("en-IN");
+/** ₹0 reads as Free. */
+export const money = (n: number) => (n ? rupees(n) : "Free");
 export const showKm = (k: string) => (k ? Number(k).toLocaleString("en-IN") + " km" : "");
 
 /** Indian mobile number as 10 digits, or "" if it is not valid. */

@@ -1,16 +1,19 @@
 import type { Offer } from "./offers";
 import type { Check } from "./guard";
-import type { Contact, DocKind, Order, PublicRider, Rider, Shop } from "./data";
+import type { Contact, DocKind, VehicleInfo, Order, PublicRider, Rider, Shop } from "./data";
 /** Every call to the Supabase database goes through here. The publishable key is safe to show; the tables cannot be read with it. */
 const URL_ = process.env.NEXT_PUBLIC_SUPABASE_URL || ""; const KEY = process.env.NEXT_PUBLIC_SUPABASE_KEY || "";
-export type Ask = { id: string; name: string; mobile: string; reason: string; message: string; lat: number | null; lng: number | null; acc: number | null; device?: string; ip?: string | null; session?: string; same?: number; opens?: number; consent?: { location: boolean; withdrawn?: string }; status: "New" | "Seen" | "Done" | "Withdrawn"; told: number; at: string };
+export type Ask = { id: string; plate?: string; name: string; mobile: string; reason: string; message: string; lat: number | null; lng: number | null; acc: number | null; device?: string; ip?: string | null; session?: string; same?: number; opens?: number; consent?: { location: boolean; withdrawn?: string }; status: "New" | "Seen" | "Done" | "Withdrawn"; told: number; at: string };
 /** Kept for a year, for a police complaint. */
 export type Report = { no: string; note: string; records: Ask[]; hash: string; at: string; owner: string; mobile: string; plate: string; vehicle: string; qr: string };
 export type MyAsks = { requests: Ask[]; reports: Report[]; phones: number; family: string[] };
+/** Someone asked to see the papers of one vehicle. */
+export type PaperAsk = { id: string; role: "Police" | "Hospital" | "Someone else"; name: string; mobile: string; place: string; status: "Waiting" | "Allowed" | "Refused" | "Ended"; docs: DocKind[]; have: DocKind[]; by: string; until: string | null; opened: string | null; ip: string | null; at: string; owner: string; ownerMobile: string; plate: string };
+export type PaperState = { status: PaperAsk["status"]; docs?: { kind: DocKind; link: string }[]; until?: string };
 export type Found = { code: string; first: string; vehicle: string };
 export type Note = { text: string; photo: string | null; voice: string | null; at: string; first: string; plate: string };
 export type Refused = { error: "wrong" | "locked" };
-export type Mine = { rider: Rider; orders: Order[] };
+export type Mine = { rider: Rider; vehicles?: VehicleInfo[]; orders: Order[] };
 export async function call<T>(fn: string, body: object, wait = 15000): Promise<T> {
   const r = await fetch(`${URL_}/rest/v1/rpc/${fn}`, { method: "POST", headers: { apikey: KEY, "Content-Type": "application/json" }, body: JSON.stringify(body), cache: "no-store", signal: AbortSignal.timeout(wait) });
   if (!r.ok) throw new Error((await r.json().catch(() => null))?.message || "http_" + r.status);
@@ -40,6 +43,12 @@ export const db = {
   deleteNote: (key: string, token: string) => call<Mine>("delete_note", { p_key: key, p_token: token }),
   /** Opens the page after a scan. Family numbers are not in it until this browser has sent a contact request. */
   open: (code: string, sid: string, key: string) => call<PublicRider | { error: "blocked" | "busy" } | null>("open_page", { p_code: code, p_sid: sid, p_key: key }),
+  addVehicle: (key: string, v: Partial<Rider>) => call<Mine>("add_vehicle", { p_key: key, p_data: v }),
+  removeVehicle: (key: string, id: string) => call<Mine>("remove_vehicle", { p_key: key, p_id: id }),
+  askPapers: (code: string, sid: string, d: object) => call<{ token: string } | { error: "blocked" | "busy" | "off" | "check" | "consent" | "details" }>("ask_papers", { p_code: code, p_sid: sid, p_data: d }),
+  papersStatus: (token: string) => call<PaperState | null>("papers_status", { p_token: token }),
+  myPapers: (key: string) => call<PaperAsk[]>("my_papers", { p_key: key }),
+  myPaper: (key: string, id: string, docs: DocKind[]) => call<PaperAsk[]>("my_paper", { p_key: key, p_id: id, p_docs: docs }),
   newCheck: () => call<Check | { error: "busy" }>("new_check", {}),
   askContact: (code: string, sid: string, d: object) => call<{ token: string; phones: number; contacts: Contact[] } | { error: "blocked" | "busy" | "off" | "check" | "consent" | "details" }>("ask_contact", { p_code: code, p_sid: sid, p_data: d }),
   askStatus: (token: string) => call<{ told: number; status: string } | null>("ask_status", { p_token: token }),

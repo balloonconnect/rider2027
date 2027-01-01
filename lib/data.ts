@@ -6,7 +6,7 @@ export type ServiceEntry = { date: string; work: string[]; place: string; amount
 
 export type Privacy = {
   family: boolean; blood: boolean; allergies: boolean; medicines: boolean; health: boolean;
-  message: boolean; photo: boolean; social: boolean; mobile: boolean; email: boolean; fullName: boolean; area: boolean; age?: boolean; plate?: boolean;
+  message: boolean; photo: boolean; social: boolean; mobile: boolean; email: boolean; fullName: boolean; area: boolean; age?: boolean; plate?: boolean; others?: boolean;
 };
 
 export const DOCS = [["licence", "Driving licence"], ["rc", "RC (registration)"], ["insurance", "Vehicle insurance"], ["pollution", "Pollution certificate"], ["other", "Other document"]] as const;
@@ -16,7 +16,11 @@ export type Doc = { link: string; qr: boolean; police: boolean };
 export type Docs = Partial<Record<DocKind, Doc>>;
 export type Catalog = { bike: Record<string, string[]>; car: Record<string, string[]> };
 
+/** One of the owner's vehicles, in short. */
+export type VehicleInfo = { id: string; code: string; plate: string; kind: "bike" | "car"; vehicle: string; main: boolean; pending: boolean; off: boolean; news: number };
 export type Rider = {
+  /** Which vehicle this is, and the plan of the whole account. */
+  vehicleId?: string; main?: boolean; pending?: boolean; mainEnds?: string; mainPending?: boolean; mainOff?: boolean; vehicles?: VehicleInfo[]; newPapers?: number;
   code: string; name: string; photo?: string; mobile: string; email: string;
   instagram: string; facebook: string; link: string; area: string; address: string;
   plate: string; kind: "bike" | "car"; brand: string; model: string; colour: string; theme: Theme;
@@ -29,7 +33,7 @@ export type Rider = {
   planEnds: string; joined: string; stickerColour: "amber" | "navy"; words: string; stopped: boolean; stolen: boolean;
 };
 
-export type Order = { id: string; kind: "plan" | "renew" | "stickers"; items: string; total: number; address: string; status: "To pay" | "Paid" | "Printing" | "Posted" | "Done" | "Cancelled"; payRef: string; tracking: string; at: string; refAt?: string | null; discount?: number; offer?: string };
+export type Order = { id: string; kind: "plan" | "renew" | "stickers" | "vehicle"; vehicles?: string[]; items: string; total: number; address: string; status: "To pay" | "Paid" | "Printing" | "Posted" | "Done" | "Cancelled"; payRef: string; tracking: string; at: string; refAt?: string | null; discount?: number; offer?: string };
 
 export const SAMPLE_CODE = "7K4P2M";
 /** Every sticker carries the same QR. It opens the scan page, where a helper types the number plate. */
@@ -41,7 +45,7 @@ export const PRIVACY: Privacy = {
 };
 
 export type Plan = { id: string; name: string; note: string; price: number; renew: number; months: number; helmet: number; bike: number; car: number; small: number; best: boolean };
-export type Shop = { plans: Plan[]; open: boolean; business: string; upi: string; payee: string; whatsapp: string; email: string; promo: string; trial?: boolean; reveal?: boolean; keepDays?: number; offers?: import("./offers").Offer[]; catalog: Catalog | null; prices: { plan: number; renew: number; helmet: number; bike: number; car: number; small: number } };
+export type Shop = { plans: Plan[]; open: boolean; business: string; upi: string; payee: string; whatsapp: string; email: string; promo: string; trial?: boolean; reveal?: boolean; keepDays?: number; offers?: import("./offers").Offer[]; catalog: Catalog | null; prices: { plan: number; renew: number; helmet: number; bike: number; car: number; small: number; vehicle?: number } };
 
 export const SIZES = { helmet: "62 × 30 mm", bike: "42 × 60 mm", car: "86 × 42 mm", small: "25 mm" };
 
@@ -53,6 +57,7 @@ export const FEATURES: [string, string][] = [
   ["Parking and vehicle messages", "Blocking the way, lights left on"],
   ["Documents from your Google Drive", "Choose what police or anyone can open"],
   ["Ride message", "Tell family when you will be back"],
+  ["Many vehicles, one login", "Helpers can choose between your vehicles"],
   ["Bike service reminder", "Also insurance and pollution dates"],
   ["Stop a lost sticker", "In one tap"],
   ["Your own sticker design", "Colour and words"],
@@ -121,12 +126,15 @@ export const BLANK: Rider = {
 /** True when the plan has ended, or admin turned it off. */
 export const planOver = (r: Rider) => !!r.planOff || (!!r.planEnds && r.planEnds < today());
 
+const SAMPLE_OTHERS = [{ code: "", plate: "TN 38 CD 5678", kind: "car", vehicle: "Hyundai Creta" }];
 /** What a stranger may see. Everything the rider hides is removed here, before it is shown or shared. */
 export type PublicRider = {
   asked?: string | null; code: string; name: string; first: string; photo?: string; plate: string; vehicle: string; theme: Theme;
   contacts: Contact[]; blood: string; allergies: string; medicines: string; conditions: string; health: Health | null;
   mobile: string; showMobile: boolean; canMessage: boolean; email: string; instagram: string; facebook: string; link: string; area: string;
   age?: number | null; insuranceEnds: string; docs: { kind: DocKind; link: string }[]; police: boolean; ended: boolean; stolen: boolean; stopped: boolean;
+  /** Nothing but the plate shows until the payment is confirmed. */
+  pending?: boolean; papers?: boolean; others?: { code: string; plate: string; kind: string; vehicle: string }[];
 };
 
 export function publicView(r: Rider): PublicRider {
@@ -145,6 +153,6 @@ export function publicView(r: Rider): PublicRider {
     email: extra && p.email ? r.email : "", instagram: extra && p.social ? r.instagram : "", facebook: extra && p.social ? r.facebook : "",
     link: extra && p.social ? r.link : "", area: extra && p.area ? r.area : "", age: p.age && !r.stopped && r.dob ? yearsSince(r.dob) : null, insuranceEnds: extra ? r.insuranceEnds : "",
     docs: extra ? DOCS.filter(([k]) => r.docs?.[k]?.qr).map(([k]) => ({ kind: k, link: r.docs[k]!.link })) : [], police: extra && DOCS.some(([k]) => r.docs?.[k]?.police),
-    ended, stolen: r.stolen, stopped: r.stopped,
+    papers: extra && DOCS.some(([k]) => r.docs?.[k] && !r.docs[k]!.qr), others: p.others === false ? [] : SAMPLE_OTHERS, ended, stolen: r.stolen, stopped: r.stopped,
   };
 }

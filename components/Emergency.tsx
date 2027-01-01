@@ -1,5 +1,5 @@
 "use client";
-import { BadgeCheck, Car, ExternalLink, FileText, Fuel, Hand, HeartPulse, Hospital, Link2, Lock, Mail, MapPin, MessageCircle, Phone as PhoneIcon, Pill, RefreshCw, Send, Share2, ShieldCheck, Siren, TriangleAlert, Users, Volume2, Wrench } from "lucide-react";
+import { BadgeCheck, Bike as BikeIcon, Car, ExternalLink, FileText, Fuel, Hand, HeartPulse, Hospital, Link2, Lock, Mail, MapPin, MessageCircle, Phone as PhoneIcon, Pill, RefreshCw, Send, Share2, ShieldCheck, Siren, TriangleAlert, Users, Volume2, Wrench } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { publicView, SAMPLE, SAMPLE_CODE, type DocKind, type PublicRider } from "@/lib/data";
@@ -11,8 +11,9 @@ import { handle, safeLink, showDate, showMobile, smsTo, wa } from "@/lib/util";
 import { AskDone, AskForm, type Asked } from "./AskForm";
 import { Gateway } from "./Scan";
 import { Attach, SendAll } from "./Share";
+import { AskPapers } from "./Papers";
 import { useLang } from "./Translate";
-import { Avatar, Choice, Field, Modal, Phone, Plate, Row, Top } from "./ui";
+import { Avatar, Chip, Choice, Field, Modal, Phone, Plate, Row, Top } from "./ui";
 
 type Place = { url: string; lat: string; lng: string; acc: number };
 type LocState = "idle" | "busy" | "denied" | "weak";
@@ -63,6 +64,7 @@ export default function Emergency({ code, direct = false }: { code: string; dire
   if (refused) return <Phone night><Top title="RideSafe" /><main className="body"><div className="stack tight"><h1>{refused === "blocked" ? "This page is closed for you" : "Too many pages opened"}</h1><p className="muted">{refused === "blocked" ? "This browser was blocked because of unusual activity. In an emergency, call 112." : "Wait 10 minutes and try again. In an emergency, call 112."}</p></div><a className="btn sos" href="tel:112"><PhoneIcon size={22} aria-hidden /> Call 112</a></main></Phone>;
   if (r === undefined) return <Phone night><Top title="RideSafe" /><main className="body"><div className="stack tight" role="status"><h1>{failed ? "The page did not load" : "Opening..."}</h1><p className="muted">{failed ? "The internet may be weak here. You can still call 112." : "You do not need to wait to call 112."}</p></div><div className="stack"><a className="btn sos" href="tel:112"><PhoneIcon size={22} aria-hidden /> Someone hurt? Call 112</a>{failed && <button className="btn quiet" onClick={() => setTries(tries + 1)}>Try again</button>}</div></main></Phone>;
   if (r === null) return <NotFound code={code} />;
+  if (r.pending) return <Waiting r={r} lang={lang} />;
 
   const t = makeT(lang); const n = r.first; const first = r.contacts[0]; const free = isSample ? !!asked : r.contacts.some((c) => c.mobile); const people = free ? r.contacts.filter((c) => c.mobile) : [];
   // The sample page must never start a real call or message.
@@ -83,7 +85,7 @@ export default function Emergency({ code, direct = false }: { code: string; dire
   if (view === "ask") return wrap(<AskForm code={code} sample={isSample} place={place} state={locState} locate={locate} stop={() => { stop.current(); setPlace(null); setLocState("idle"); }} onBack={() => setView("main")} onDone={(a) => { setAsked(a); if (a.contacts.length) setR({ ...r, contacts: a.contacts }); setView("asked"); }} t={t} />);
   if (view === "asked" && asked) return wrap(<AskDone a={asked} contacts={people} sample={isSample} call={(c) => <ContactRow c={c} call={t("call")} Tel={Tel} />} onHelp={help} onBack={() => setView("main")} onGone={() => { setAsked(null); setR({ ...r, contacts: r.contacts.map((c) => ({ ...c, mobile: "" })) }); }} t={t} />);
   if (view === "message") return wrap(<Message r={r} onBack={() => { stop.current(); setPlace(null); setLocState("idle"); setView("main"); }} guard={guard} place={place} state={locState} locate={locate} sample={isSample} t={t} />);
-  if (view === "docs") return wrap(<Docs r={r} onBack={() => setView("main")} guard={guard} />);
+  if (view === "docs") return wrap(<AskPapers r={r} sample={isSample} onBack={() => setView("main")} t={t} />);
   if (view === "police") return wrap(<Police r={r} sample={isSample} onBack={() => setView("main")} ask={() => setView("docs")} t={t} family={first && kin} />);
   if (view === "help") return wrap(<>
     <Top title={t("helping", { n })} onBack={() => { stop.current(); setView("main"); }} />
@@ -108,7 +110,7 @@ export default function Emergency({ code, direct = false }: { code: string; dire
     <main className="body split-view"><div className="col lead">
       {r.stolen && <div className="panel sos"><TriangleAlert aria-hidden /><p><b>This vehicle is reported stolen.</b><br />Please call the police on 112, then the owner.</p></div>}
       {r.stopped && <div className="panel amber"><TriangleAlert aria-hidden /><p>The owner has stopped this sticker. Call 112 if someone is hurt.</p></div>}
-      <section className="stack"><Plate n={r.plate} big /><div style={{ display: "flex", gap: 16, alignItems: "center" }}><Avatar src={r.photo} name={r.name} /><div><p className="title">{r.name}</p><p className="muted">{r.vehicle}</p>{r.area && <p className="small muted">{r.area}</p>}</div></div></section>
+      <section className="stack"><Plate n={r.plate} big /><div style={{ display: "flex", gap: 16, alignItems: "center" }}><Avatar src={r.photo} name={r.name} /><div><p className="title">{r.name}</p><p className="muted">{r.vehicle}</p>{r.area && <p className="small muted">{r.area}</p>}</div></div>{!!r.others?.length && <div className="stack" style={{ gap: 8 }}><p className="strong">{t("othersT")}</p><div className="vpick" role="group" aria-label={t("othersT")}><span className="pick" aria-current="true"><span><b data-en>{r.plate}</b><span className="small">{r.vehicle.split(",")[0]}</span></span></span>{r.others.map((o) => isSample ? <button type="button" className="pick" key={o.plate} onClick={() => setSample(`open the page for ${o.plate}`)}><CarIcon kind={o.kind} /><span><b data-en>{o.plate}</b><span className="small">{o.vehicle}</span></span></button> : <Link className="pick" key={o.code} replace href={`/s/${o.code}?open=1`}><CarIcon kind={o.kind} /><span><b data-en>{o.plate}</b><span className="small">{o.vehicle}</span></span></Link>)}</div></div>}</section>
       <section className="sos-panel"><div><h1>{t("hurt", { n })}</h1><p style={{ marginTop: 4 }}>{t("callFirst")}</p></div>
         <div className="stack"><Tel num="112" cls="btn onsos" what="call 112" onGo={() => setTimeout(help, 400)}><PhoneIcon size={22} aria-hidden /> {t("call112")}</Tel>
           {first && (free && first.mobile ? <Tel num={first.mobile} cls="btn outsos" what={`call ${first.name}`}><PhoneIcon size={22} aria-hidden /> {t("callP", { p: first.name.split(" ")[0] })}</Tel> : askBtn("btn outsos"))}</div>
@@ -121,7 +123,7 @@ export default function Emergency({ code, direct = false }: { code: string; dire
       {r.health?.company && <section className="stack"><h2>{t("health")}</h2><div className="card">{([["company", r.health.company], ["policy", r.health.policy], ["holder", r.health.holder], ["valid", showDate(r.health.ends)], ["cover", r.health.cover && "₹" + r.health.cover]] as const).filter((x) => x[1]).map(([k, v]) => <div className="row" key={k} style={{ minHeight: 0 }}><span className="t"><span className="small muted">{t(k)}</span><span className="strong">{v}</span></span></div>)}
         {r.health.helpline && <a className="row" href={isSample ? "#" : "tel:" + r.health.helpline.replace(/\s/g, "")} onClick={guard("call the insurance helpline")}><PhoneIcon color="var(--act)" aria-hidden /><span className="t"><span className="strong">{t("helpline")}</span><span className="small muted">{r.health.helpline}</span></span></a>}</div></section>}
       {first && <section className="stack"><h2>{t("family")}</h2>{kin}</section>}
-      {(r.docs.length > 0 || r.police || r.canMessage) && <section className="stack"><h2>{t("papers")}</h2><div className="card">{r.docs.map((d) => <a className="row" key={d.kind} href={isSample ? "#" : safeLink(d.link)} target={isSample ? undefined : "_blank"} rel="noopener noreferrer" onClick={guard("open this document in Google Drive")}><FileText color="var(--act)" aria-hidden /><span className="t"><span className="strong">{t(d.kind)}</span></span><ExternalLink size={20} color="var(--muted)" aria-hidden /></a>)}{r.police && <Row icon={BadgeCheck} title={t("police")} note={t("policeD")} onClick={() => setView("police")} />}{r.canMessage && !r.police && <Row icon={FileText} title={t("docs")} note={t("docsD")} onClick={() => setView("docs")} />}</div></section>}
+      {(r.docs.length > 0 || r.police || r.papers) && <section className="stack"><h2>{t("papers")}</h2><div className="card">{r.docs.map((d) => <a className="row" key={d.kind} href={isSample ? "#" : safeLink(d.link)} target={isSample ? undefined : "_blank"} rel="noopener noreferrer" onClick={guard("open this document in Google Drive")}><FileText color="var(--act)" aria-hidden /><span className="t"><span className="strong">{t(d.kind)}</span></span><ExternalLink size={20} color="var(--muted)" aria-hidden /></a>)}{r.police && <Row icon={BadgeCheck} title={t("police")} note={t("policeD")} onClick={() => setView("police")} />}{r.papers && <Row icon={FileText} title={t("docs")} note={t("docsD")} onClick={() => setView("docs")} />}</div></section>}
       {nearby}{numbers}
       {(r.canMessage || r.showMobile || r.instagram || r.facebook || r.email || r.link) && <section className="stack"><h2>{t("contact", { n })}</h2><div className="card">
         {r.canMessage && <Row icon={MessageCircle} title={t("message")} note={t("messageD")} onClick={() => { stop.current(); setPlace(null); setLocState("idle"); setView("message"); }} />}
@@ -134,6 +136,7 @@ export default function Emergency({ code, direct = false }: { code: string; dire
     </div></main></>);
 }
 
+const CarIcon = ({ kind }: { kind: string }) => kind === "car" ? <Car size={20} aria-hidden /> : <BikeIcon size={20} aria-hidden />;
 type TelC = (p: { num: string; cls: string; children: React.ReactNode; what: string }) => React.ReactNode;
 function ContactRow({ c, call, Tel }: { c: PublicRider["contacts"][number]; call: string; Tel: TelC }) {
   return <div className="row"><span className="t"><span className="strong">{c.name}</span><span className="small muted">{c.relation}</span></span>{Tel({ num: c.mobile, cls: "callbtn", what: "call " + c.name, children: <><PhoneIcon size={20} aria-hidden /> {call}<span style={{ position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)" }}> {c.name}</span></> })}</div>;
@@ -182,14 +185,6 @@ function Message({ r, onBack, guard, place, state, locate, sample, t }: { sample
     <div className="foot"><a className="btn" href={wa(r.mobile, text)} target="_blank" rel="noopener noreferrer" onClick={guard("open WhatsApp with this message for the owner")}><Send size={20} aria-hidden /> Send on WhatsApp</a>
       <a className="btn quiet" href={smsTo([r.mobile], text)} onClick={guard("open a text message for the owner")}>Send as SMS</a><p className="small muted center">The owner will see your number.</p></div></main></>;
 }
-function Docs({ r, onBack, guard }: { r: PublicRider; onBack: () => void; guard: Guard }) {
-  const w = ["Police", "Hospital", "Someone else"]; const [i, setI] = useState(0); const [name, setName] = useState(""); const [place, setPlace] = useState("");
-  const text = `RideSafe: ${name.trim() || "Someone"} (${w[i]}${place.trim() ? ", " + place.trim() : ""}) asks to see the papers for ${r.plate}. Reply only if you are sure who they are.`;
-  return <><Top title="Documents" onBack={onBack} /><main className="body narrow"><div className="stack tight"><h1>Ask to see the papers</h1><p className="muted">{`${r.first} gets your request and decides.`}</p></div>
-    <div className="stack" role="radiogroup" aria-label="Who are you?"><h2>Who are you?</h2>{w.map((x, k) => <Choice key={x} on={k === i} title={x} onClick={() => setI(k)} />)}</div>
-    <div className="stack wide"><Field label="Your name" value={name} onChange={setName} autoComplete="name" /><Field label={i === 0 ? "Station and badge number" : i === 1 ? "Hospital" : "Reason"} value={place} onChange={setPlace} /></div>
-    <div className="foot"><a className="btn" aria-disabled={!name.trim()} style={name.trim() ? {} : { opacity: 0.5, pointerEvents: "none" }} tabIndex={name.trim() ? 0 : -1} href={wa(r.mobile, text)} target="_blank" rel="noopener noreferrer" onClick={guard("send this request to the owner on WhatsApp")}><FileText size={20} aria-hidden /> Send request</a></div></main></>;
-}
 function Police({ r, sample, onBack, ask, t, family }: { family: React.ReactNode; r: PublicRider; sample: boolean; onBack: () => void; ask: () => void; t: (k: DocKind) => string }) {
   const [name, setName] = useState(""); const [badge, setBadge] = useState(""); const [pin, setPin] = useState(""); const [err, setErr] = useState(""); const [busy, setBusy] = useState(false); const [docs, setDocs] = useState<PublicRider["docs"] | null>(null);
   const go = async (e: React.FormEvent) => {
@@ -200,7 +195,13 @@ function Police({ r, sample, onBack, ask, t, family }: { family: React.ReactNode
   return <><Top title="Police" onBack={onBack} /><main className="body narrow">{docs ? <><div className="stack tight"><h1>{`Documents for ${r.plate}`}</h1><p className="muted">{sample ? "This is a sample, so the files do not open." : `${r.first} can see that you opened these.`}</p></div><div className="card">{docs.map((d) => <a className="row" key={d.kind} href={sample ? "#" : safeLink(d.link)} target={sample ? undefined : "_blank"} rel="noopener noreferrer" onClick={(e) => sample && e.preventDefault()}><FileText color="var(--act)" aria-hidden /><span className="t strong">{t(d.kind)}</span><ExternalLink size={20} color="var(--muted)" aria-hidden /></a>)}</div></> : <>
     <div className="stack tight"><h1>Open the documents</h1><p className="muted">Ask the owner to show you their 6-digit police code. It is in their RideSafe account, under Documents. Your name and the time are shown to them.</p></div>
     <form className="stack wide" onSubmit={go}><Field label="Your name" value={name} onChange={(v) => { setName(v); setErr(""); }} autoComplete="name" max={60} /><Field label="Station and badge number" value={badge} onChange={(v) => { setBadge(v); setErr(""); }} max={80} /><Field label="Police code" value={pin} onChange={(v) => { setPin(v.replace(/\D/g, "")); setErr(""); }} inputMode="numeric" max={6} autoComplete="off" />{err && <p className="panel sos" role="alert">{err}</p>}<button className="btn" disabled={busy}>{busy ? "Checking..." : "Open documents"}</button></form>
-    {r.canMessage && <button className="btn quiet" onClick={ask}>No code? Ask the owner on WhatsApp</button>}{family && <section className="stack"><div><h2>The owner cannot talk?</h2><p className="small muted">Call the family. They may have the code.</p></div>{family}</section>}</>}</main></>;
+    {r.papers && <button className="btn quiet" onClick={ask}>No code? Send a request instead</button>}{family && <section className="stack"><div><h2>The owner cannot talk?</h2><p className="small muted">Call the family. They may have the code.</p></div>{family}</section>}</>}</main></>;
+}
+/** The owner signed up, but the payment is not confirmed yet. */
+function Waiting({ r, lang }: { r: PublicRider; lang: Lang }) {
+  const t = makeT(lang); return <Phone theme={r.theme} night lang={lang}><Top title="RideSafe" /><main className="body"><div className="stack"><Plate n={r.plate} big />{r.stolen && <div className="panel sos"><TriangleAlert aria-hidden /><p><b>This vehicle is reported stolen.</b><br />Please call the police on 112, then the owner.</p></div>}<div className="stack tight"><span className="one"><Chip tone="amber">{t("wait")}</Chip></span><h1>{t("waitT")}</h1><p className="muted">{t("waitD")}</p></div></div>
+    <a className="btn sos" href="tel:112"><PhoneIcon size={22} aria-hidden /> {t("g112")}</a><div className="card"><Row icon={PhoneIcon} title={t("waitL")} note={t("waitLD")} /><Row icon={Hand} title={t("c1")} note={t("c1d")} /><Row icon={ShieldCheck} title={t("c2")} note={t("c2d")} /><Row icon={HeartPulse} title={t("c3")} note={t("c3d")} /></div>
+    <section className="stack"><h2>{t("waitO")}</h2><Link className="btn quiet" href="/owner/orders">{t("waitP")}</Link></section></main></Phone>;
 }
 function NotFound({ code }: { code: string }) {
   return <Phone night><Top title="RideSafe" /><main className="body"><div className="stack tight"><h1>No rider has this code</h1><p className="muted">{`Code ${code.slice(0, 12)}. It may be typed wrong, or the owner has replaced this sticker.`}</p></div>
