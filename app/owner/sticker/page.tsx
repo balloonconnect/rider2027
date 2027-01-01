@@ -8,7 +8,7 @@ const WORDS = { bike: ["Rider hurt?", "Need me?", "அடிபட்டதா?"
 export default function Page() {
   const { newCode, sample, online } = useStore(); const [o, setO] = useState(""); const [fresh, setFresh] = useState(false); const [ask, setAsk] = useState(false); const [note, setNote] = useState(""); const [fail, setFail] = useState(false);
   useEffect(() => { setO(location.origin); setFresh(new URLSearchParams(location.search).has("new")); }, []);
-  return <Biker title="My sticker" nav>{(r, set) => { const base = o || "https://ridesafe.com"; const link = `${base}/${r.code}`;
+  return <Biker title="My sticker" cols nav>{(r, set) => { const base = o || "https://ridesafe.com"; const link = `${base}/${r.code}`;
     const share = async () => { try { if (navigator.share) await navigator.share({ title: "RideSafe", url: link }); else { await navigator.clipboard.writeText(link); setNote("Link copied."); } } catch { /* the person closed the share sheet */ } };
     return <>{fresh && online && <div className="panel good"><p><b>Your page works.</b><br />Scan it with another phone to see what strangers see.</p></div>}
       <section className="stack"><Sticker words={r.words} colour={r.stickerColour} url={link} link={link.replace(/^https?:\/\//, "")} />{!sample && <button className="btn" disabled={!online} onClick={share}><Share2 size={20} aria-hidden /> Share my page</button>}{note && <p role="status" className="small center">{note}</p>}</section>

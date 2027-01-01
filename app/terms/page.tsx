@@ -5,7 +5,7 @@ export default function Page() {
   return <Legal title="Terms and refunds" parts={[
     ["What RideSafe does", ["RideSafe gives you a QR sticker and a page that helps a person who finds you to call 112 and your family."]],
     ["What it does not do", ["RideSafe does not detect crashes, send ambulances or track you. It needs someone to scan the sticker with a phone that has internet. It is not a replacement for 112, a helmet, insurance or medical care.", "First-aid tips on the page are general information. Follow the 112 operator."]],
-    ["Your details", ["Keep your details correct. You are responsible for what you type, and for having permission to add your family contacts.", "Keep your private key safe. We cannot open your account without it."]],
+    ["Your details", ["Keep your details correct. You are responsible for what you type, and for having permission to add your family contacts.", "Keep your PIN secret. Anyone who has your mobile number and PIN can change your account."]],
     ["Plans and payment", ["Your plan lasts one year from the day we confirm your payment. It does not renew or charge you by itself.", "When a plan ends, Call 112, family contacts and medical details keep working. Other features stop until you renew."]],
     ["Delivery", ["Stickers are printed after payment is confirmed. We post them to the address you give, in India only. The courier details show under My orders."]],
     ["Cancelling and refunds", ["Before printing starts, you can cancel for a full refund. Stickers are made for you, so we cannot take them back after printing.", "If stickers arrive damaged, do not scan, or do not arrive, contact us and we will replace them or refund you."]],

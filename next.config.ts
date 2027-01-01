@@ -7,6 +7,9 @@ const config: NextConfig = {
   async rewrites() {
     return [{ source: "/:code([A-HJ-NP-Z2-9]{6})", destination: "/s/:code" }];
   },
+  async redirects() {
+    return [{ source: "/app/:path*", destination: "/owner/:path*", permanent: false }, { source: "/start", destination: "/buy", permanent: false }, { source: "/login", destination: "/owner", permanent: false }];
+  },
   async headers() {
     return [
       {
@@ -18,7 +21,7 @@ const config: NextConfig = {
         ],
       },
       { source: "/s/:path*", headers: [noIndex] },
-      { source: "/app/:path*", headers: [noIndex] },
+      { source: "/owner/:path*", headers: [noIndex] },
       // Google's sign-in button needs to see which site it is on.
       { source: "/admin/:path*", headers: [noIndex, { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" }] },
     ];

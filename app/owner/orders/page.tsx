@@ -25,8 +25,8 @@ export default function Page() {
   const { orders, refresh } = useStore(); const [fresh, setFresh] = useState(false); const [busy, setBusy] = useState(false);
   useEffect(() => { setFresh(new URLSearchParams(location.search).has("new")); }, []);
   const again = async () => { setBusy(true); try { await refresh(); } catch { /* the saved copy stays on screen */ } setBusy(false); };
-  return <Biker title="My orders" back="/app" end={<button className="iconbtn" aria-label="Refresh" disabled={busy} onClick={again}><RefreshCw size={22} aria-hidden /></button>}>{() => <>
+  return <Biker title="My orders" back="/owner" end={<button className="iconbtn" aria-label="Refresh" disabled={busy} onClick={again}><RefreshCw size={22} aria-hidden /></button>}>{() => <>
     {fresh && <div className="panel good"><p><b>Your page is ready.</b><br />Pay below and we will post your stickers.</p></div>}
-    {!orders.length && <div className="stack"><p className="muted">No orders yet.</p><Link className="btn" href="/app/shop">Order stickers</Link></div>}
+    {!orders.length && <div className="stack"><p className="muted">No orders yet.</p><Link className="btn" href="/owner/shop">Order stickers</Link></div>}
     {orders.map((o) => <section className="card pad stack" key={o.id}><div className="split"><Chip tone={TEXT[o.status][1]}>{o.status === "To pay" && o.payRef ? "Checking payment" : TEXT[o.status][0]}</Chip><span className="title">{rupees(o.total)}</span></div><div><p className="strong">{o.items}</p><p className="small muted">{o.id}, {showDate(o.at)}</p>{o.address && o.kind !== "renew" && <p className="small muted">To: {o.address}</p>}{o.tracking && <p className="small">Courier: {o.tracking}</p>}</div>{o.status === "To pay" && <Pay key={o.payRef} o={o} />}</section>)}</>}</Biker>;
 }

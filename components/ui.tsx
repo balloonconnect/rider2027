@@ -1,13 +1,13 @@
 "use client";
-import { ArrowLeft, ChevronRight, CircleUserRound, Eye, House, QrCode, ShieldCheck, type LucideIcon } from "lucide-react";
+import { ArrowLeft, ChevronRight, CircleUserRound, Eye, FileText, House, MapPin, Package, QrCode, ShieldCheck, ShoppingBag, Wrench, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import QRCode from "qrcode";
 import { useId, useMemo } from "react";
 import type { Theme } from "@/lib/data";
 
-export function Phone({ theme = "RideSafe", night, lang, children }: { theme?: Theme; night?: boolean; lang?: string; children: React.ReactNode }) {
-  return (<div className={"shade " + (night ? "night" : "")} data-bike={theme}><div className={"phone " + (night ? "night " : "") + (lang === "ta" ? "ta" : "")} data-bike={theme} lang={lang}>{children}</div></div>);
+export function Phone({ theme = "RideSafe", night, lang, wide, side, children }: { theme?: Theme; night?: boolean; lang?: string; wide?: boolean; side?: React.ReactNode; children: React.ReactNode }) {
+  return (<div className={"shade " + (night ? "night" : "")} data-bike={theme}><div className={"phone " + (wide ? "wide " : "") + (side ? "with-side " : "") + (night ? "night " : "") + (lang === "ta" ? "ta" : "")} data-bike={theme} lang={lang}>{side}{side ? <div className="pane">{children}</div> : children}</div></div>);
 }
 export function Top({ title, back, onBack, end }: { title: string; back?: string; onBack?: () => void; end?: React.ReactNode }) {
   const ic = <ArrowLeft aria-hidden />;
@@ -24,6 +24,7 @@ export function Row({ icon: I, title, note, href, onClick, end, tone, external }
 export function Toggle({ on, onChange, label }: { on: boolean; onChange: (v: boolean) => void; label: string }) {
   return <button type="button" role="switch" className="toggle" aria-checked={on} aria-label={label} onClick={() => onChange(!on)}><i /></button>;
 }
+export const Pin = ({ label, value, onChange, error, fresh }: { label: string; value: string; onChange: (v: string) => void; error?: string; fresh?: boolean }) => <Field label={label} value={value} onChange={(v) => onChange(v.replace(/\D/g, ""))} error={error} type="password" inputMode="numeric" max={6} autoComplete={fresh ? "new-password" : "current-password"} />;
 type FieldProps = { label: string; value: string; onChange: (v: string) => void; type?: string; placeholder?: string; error?: string; options?: string[]; inputMode?: "numeric" | "tel" | "email" | "text"; area?: boolean; max?: number; autoComplete?: string };
 export function Field({ label, value, onChange, type = "text", placeholder, error, options, inputMode, area, max = 120, autoComplete }: FieldProps) {
   const id = useId(); const a = { id, value, "aria-invalid": !!error, "aria-describedby": error ? id + "e" : undefined, onChange: (e: { target: { value: string } }) => onChange(e.target.value) };
@@ -52,9 +53,21 @@ export function Sticker({ words, url, link, colour = "amber" }: { words: string;
 }
 export function Nav() {
   const p = usePathname();
-  const items: [string, string, LucideIcon][] = [["/app", "Home", House], ["/app/sticker", "Sticker", QrCode], ["/app/privacy", "Privacy", Eye], ["/app/account", "Account", CircleUserRound]];
+  const items: [string, string, LucideIcon][] = [["/owner", "Home", House], ["/owner/sticker", "Sticker", QrCode], ["/owner/documents", "Documents", FileText], ["/owner/privacy", "Privacy", Eye], ["/owner/account", "Account", CircleUserRound]];
   return <nav className="nav noprint" aria-label="Main">{items.map(([h, l, I]) => <Link key={h} href={h} aria-current={p === h ? "page" : undefined}><span><I size={22} aria-hidden /></span>{l}</Link>)}</nav>;
 }
 export function Modal({ title, children, onClose }: { title: string; children: React.ReactNode; onClose: () => void }) {
   return <div className="back" onClick={onClose} onKeyDown={(e) => e.key === "Escape" && onClose()}><div className="modal" role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()}><h2>{title}</h2>{children}</div></div>;
+}
+
+/** Same pages as the bottom bar, as a side menu for computers and tablets on their side. */
+export function SideNav({ name }: { name: string }) {
+  const p = usePathname();
+  const items: [string, string, LucideIcon][] = [["/owner", "Home", House], ["/owner/sticker", "My sticker", QrCode], ["/owner/documents", "Documents", FileText], ["/owner/privacy", "Privacy", Eye], ["/owner/service", "Service", Wrench], ["/owner/ride", "Ride message", MapPin], ["/owner/orders", "My orders", Package], ["/owner/shop", "Order stickers", ShoppingBag], ["/owner/account", "Account", CircleUserRound]];
+  return <nav className="side owner-side noprint" aria-label="Main menu"><Link href="/" className="title brand"><ShieldCheck color="#FFB020" aria-hidden /> RideSafe</Link>{items.map(([h, l, I]) => <Link key={h} href={h} aria-current={p === h ? "page" : undefined}><I size={20} aria-hidden />{l}</Link>)}<span style={{ flex: 1 }} /><span className="small" style={{ padding: "8px 14px" }}>{name}</span></nav>;
+}
+/** Real-size sticker, in millimetres. */
+export function RealSticker({ kind, url, link, words, navy }: { kind: string; url: string; link: string; words: string; navy?: boolean }) {
+  const ta = /[\u0B80-\u0BFF]/.test(words);
+  return <div className={`st st-${kind} ${navy ? "navy" : ""} ${ta ? "ta" : ""}`}><div className="sq"><QR value={url} /></div>{kind !== "small" && <div className="sw"><b>{words}</b><strong>{ta ? "ஸ்கேன் செய்க" : "Scan me"}</strong><span>{link}</span></div>}</div>;
 }

@@ -1,16 +1,32 @@
 "use client";
-import { ShieldCheck } from "lucide-react";
+import { MessageCircle } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import type { Rider } from "@/lib/data";
-import { useStore } from "@/lib/store";
-import { Field, Nav, Phone, Top } from "./ui";
-/** Biker screens. Shows the sign-up choice when this phone has no rider saved. */
-export function Biker({ title, back, nav, end, children }: { title: string; back?: string; nav?: boolean; end?: React.ReactNode; children: (r: Rider, set: (p: Partial<Rider>) => void) => React.ReactNode }) {
-  const { ready, rider, setRider, openSample, openKey, full, sample, online, saving, key, sync } = useStore(); const [k, setK] = useState(""); const [err, setErr] = useState(""); const [busy, setBusy] = useState(false); const [show, setShow] = useState(false);
-  const open = async (e: React.FormEvent) => { e.preventDefault(); setBusy(true); setErr(""); try { if (!(await openKey(k.trim()))) setErr("No account has this key. Check that you pasted all of it."); } catch { setErr("No connection. Check your internet and try again."); } setBusy(false); };
+import { useShop, useStore } from "@/lib/store";
+import { mobile10, wa } from "@/lib/util";
+import { Field, Nav, Phone, Pin, SideNav, Top } from "./ui";
+
+function Login() {
+  const { login, openSample } = useStore(); const shop = useShop(); const [m, setM] = useState(""); const [pin, setPin] = useState(""); const [err, setErr] = useState(""); const [busy, setBusy] = useState(false); const [forgot, setForgot] = useState(false);
+  const go = async (e: React.FormEvent) => {
+    e.preventDefault(); const n = mobile10(m); if (!n) return setErr("Type your 10-digit mobile number."); if (!/^\d{6}$/.test(pin)) return setErr("Your PIN has 6 digits."); setBusy(true); setErr("");
+    try { const x = await login(n, pin); if (x) { setErr(x === "wrong" ? "That mobile number and PIN do not match." : "Too many wrong tries. Wait 15 minutes, then try again."); setBusy(false); } } catch { setErr("No connection. Check your internet and try again."); setBusy(false); }
+  };
+  const help = shop && shop !== "failed" && shop.whatsapp;
+  return <Phone night wide><Top title="RideSafe" back="/" /><main className="body doors">
+    <section className="card pad stack wide"><div className="stack tight"><h1>Owner login</h1><p className="muted">For bike and car owners who already have RideSafe.</p></div>
+      <form className="stack wide" onSubmit={go}><Field label="Mobile number" value={m} onChange={(v) => { setM(v); setErr(""); }} inputMode="tel" autoComplete="username" max={16} /><Pin label="6-digit PIN" value={pin} onChange={(v) => { setPin(v); setErr(""); }} />{err && <p className="panel sos" role="alert">{err}</p>}<button className="btn" disabled={busy}>{busy ? "Opening..." : "Log in"}</button></form>
+      {forgot ? <div className="panel act"><p>{help ? "Send us a WhatsApp message from your own number. We will check it is you and set a new PIN." : "Contact RideSafe from your own number. We will check it is you and set a new PIN."}{help && <><br /><a className="textbtn" href={wa(help, "I forgot my RideSafe PIN. Please help me set a new one.")} target="_blank" rel="noopener noreferrer"><MessageCircle size={18} aria-hidden /> Open WhatsApp</a></>}</p></div> : <button className="textbtn" onClick={() => setForgot(true)}>I forgot my PIN</button>}</section>
+    <section className="newuser stack wide"><div className="stack tight"><h2 className="title">New to RideSafe?</h2><p>Add your details, choose your stickers and pay by UPI. It takes about 5 minutes.</p></div><Link className="btn" href="/buy">Buy my stickers</Link><button className="btn clear" onClick={openSample}>Look around with a sample</button></section></main></Phone>;
+}
+/** Owner screens. Shows the login when nobody is logged in on this phone. */
+export function Biker({ title, back, nav, cols, end, children }: { title: string; back?: string; nav?: boolean; cols?: boolean; end?: React.ReactNode; children: (r: Rider, set: (p: Partial<Rider>) => void) => React.ReactNode }) {
+  const { ready, rider, setRider, full, sample, online, saving, sync, problem } = useStore();
   if (!ready) return <Phone night><div className="body center muted" role="status">Opening...</div></Phone>;
-  if (!rider) return <Phone night><Top title="RideSafe" back="/" /><main className="body"><div className="stack tight"><ShieldCheck size={40} color="var(--act)" aria-hidden /><h1>No account on this phone</h1><p className="muted">Set up your sticker, or open an account you made on another phone.</p></div><div className="stack"><Link className="btn" href="/start">Set up my sticker</Link>{!show && <button className="btn quiet" onClick={() => setShow(true)}>I have a private key</button>}<button className="btn quiet" onClick={openSample}>Look around with a sample</button></div>{show && <form className="stack" onSubmit={open}><Field label="Private key" value={k} onChange={(v) => { setK(v); setErr(""); }} error={err} max={60} autoComplete="off" /><button className="btn" disabled={busy || !k.trim()}>{busy ? "Opening..." : "Open my account"}</button></form>}</main></Phone>;
-  return <Phone theme={rider.theme} night>{sample && <div className="banner">Sample account. Changes are not saved online.</div>}{full && <div className="panel sos" role="alert">This phone&apos;s storage is full, so your last change was not saved here. Try a smaller photo.</div>}
-    <Top title={title} back={back} end={end} /><main className="body">{!sample && !online && !saving && <div className="panel amber" role="status" style={{ flexDirection: "column" }}><p><b>{key ? "Your last change is not saved online." : "Saved on this phone only."}</b><br />{key ? "Strangers still see the older details." : "Your sticker will not open on other phones until you save online."}</p><button className="btn mini" onClick={sync}>{key ? "Try again" : "Save online"}</button></div>}{children(rider, setRider)}</main>{nav && <Nav />}</Phone>;
+  if (!rider) return <Login />;
+  const used = problem === "mobile_used";
+  return <Phone theme={rider.theme} night wide side={<SideNav name={rider.name} />}>{sample && <div className="banner">Sample account. Changes are not saved online.</div>}{full && <div className="panel sos" role="alert">This phone&apos;s storage is full, so your last change was not saved here. Try a smaller photo.</div>}
+    <Top title={title} back={back} end={end} />{!sample && !online && !saving && <div className="body" style={{ flex: "none", paddingBottom: 12 }}><div className="panel amber" role="status" style={{ flexDirection: "column" }}><p><b>{used ? "This mobile number already has another account." : "Your last change is not saved online."}</b><br />{used ? "Change your mobile number in My profile, then it will save." : "People who scan still see the older details."}</p>{used ? <Link className="btn mini" href="/owner/edit?part=about">My profile</Link> : <button className="btn mini" onClick={sync}>Try again</button>}</div></div>}
+    <main className={"body" + (cols ? " cols2" : "")}>{children(rider, setRider)}</main>{nav && <Nav />}</Phone>;
 }

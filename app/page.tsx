@@ -1,21 +1,25 @@
-import { Check } from "lucide-react";
+import { Check, LogIn, Phone as PhoneIcon, ShieldCheck, ShoppingBag } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
-import { Phone, Sticker, Top } from "@/components/ui";
-import Price from "@/components/Price";
+import Price, { HeroPrice, Promo } from "@/components/Price";
+import { RealSticker } from "@/components/ui";
 import { FEATURES, SAMPLE_CODE } from "@/lib/data";
-const QA = [["Can strangers see my phone number?", "You decide. You can hide it at any time."], ["What if I do not renew?", "Call 112, family and medical details keep working."], ["Does it detect a crash?", "No. It helps the person who finds you."], ["Is it for cars too?", "Yes. There is a sticker for the windscreen."]];
+const QA = [["Can strangers see my phone number?", "You decide. Turn it off at any time in your account."], ["Who can open my documents?", "You choose for each one: anyone who scans, police with your code, or nobody."], ["What if I do not renew?", "Call 112, family and medical details keep working."], ["Does it detect a crash?", "No. It helps the person who finds you."], ["Does the helper need an app?", "No. Any phone camera opens the page."], ["I lost my sticker. What now?", "Log in and stop it in one tap, or get a new code."]];
+const SEES = [["Call 112 and your family", "The two biggest buttons on the page"], ["Blood group, allergies and medicines", "So a doctor can treat you faster"], ["What to do until help comes", "In English and Tamil"], ["A way to message you", "For parking, or lights left on"]];
 const HOST = process.env.VERCEL_PROJECT_PRODUCTION_URL || "ridesafe.com";
-export default function Home() {
-  return <Phone><Top title="RideSafe" end={<Link className="btn quiet mini" href="/app">My account</Link>} /><main className="body">
-    <div className="stack"><h1>One scan calls your family</h1><p className="muted">A sticker for your helmet, bike and car. Anyone can scan it. No app needed.</p></div>
-    <Sticker words="Rider hurt?" url={`https://${HOST}/${SAMPLE_CODE}`} link={`${HOST}/${SAMPLE_CODE}`} />
-    <div className="stack"><Link className="btn" href="/start">Get my stickers</Link><Link className="btn quiet" href={"/s/" + SAMPLE_CODE}>See a sample page</Link></div>
-    <section className="stack"><h2>How it works</h2><div className="card">{[["Add your details", "Family contacts, blood group and insurance"], ["Stick it on", "Helmet, bike or car windscreen"], ["Someone scans it", "They can call 112 and your family in two taps"]].map(([a, b], i) => <div className="row" key={a}><span className="num">{i + 1}</span><span className="t"><span className="strong">{a}</span><span className="small muted">{b}</span></span></div>)}</div></section>
-    <section className="stack"><h2>One plan, every feature</h2><Price />
-      <div className="card">{FEATURES.map(([a, b]) => <div className="row" key={a}><Check color="var(--good-text)" aria-hidden /><span className="t"><span className="strong">{a}</span><span className="small muted">{b}</span></span></div>)}</div></section>
-    <section className="stack"><h2>Questions</h2><div className="card">{QA.map(([a, b]) => <div className="row" key={a}><span className="t"><span className="strong">{a}</span><span className="muted">{b}</span></span></div>)}</div></section>
-    <Link className="btn" href="/start">Get my stickers</Link>
-    <p className="small muted center"><Link href="/find" style={{ textDecoration: "underline" }}>Found a sticker? Type its code</Link></p>
-    <p className="small muted center" style={{ display: "flex", gap: 20, justifyContent: "center" }}><Link href="/privacy" style={{ textDecoration: "underline" }}>Privacy</Link><Link href="/terms" style={{ textDecoration: "underline" }}>Terms and refunds</Link></p>
-  </main></Phone>;
+export default function Landing() {
+  const url = `HTTPS://${HOST.toUpperCase()}/${SAMPLE_CODE}`, link = `${HOST}/${SAMPLE_CODE}`;
+  return <div className="lp"><Promo />
+    <header className="lp-top"><div className="lp-in"><Link href="/" className="brand title"><ShieldCheck aria-hidden /> RideSafe</Link><nav aria-label="Main"><a href="#how">How it works</a><a href="#stickers">Stickers</a><a href="#price">Price</a></nav><Link className="btn mini clear" href="/owner"><LogIn size={18} aria-hidden /> Owner login</Link><Link className="btn mini ink buytop" href="/buy">Buy stickers</Link></div></header>
+    <main>
+      <section className="lp-hero"><div className="lp-in"><div className="words"><h1>One scan calls your family</h1><p className="lede">A QR sticker for your helmet, bike and car. If you are hurt, anyone can scan it and call 112 and your family. No app needed.</p><div className="lp-cta"><Link className="btn ink" href="/buy"><ShoppingBag size={20} aria-hidden /> Buy my stickers</Link><Link className="btn clear" href={"/s/" + SAMPLE_CODE}>See what a helper sees</Link></div><HeroPrice /></div>
+        <div className="shot"><div className="lp-phone"><Image src="/sample-page.png" alt="The page a helper sees, with large Call 112 and Call family buttons" width={780} height={1560} priority sizes="(max-width: 700px) 62vw, 300px" /></div><div className="stuck"><RealSticker kind="helmet" url={url} link={link} words="Rider hurt?" navy /></div></div></div></section>
+      <section className="lp-in lp-sec" id="how"><h2>How it works</h2><ol className="lp-steps">{[["Add your details", "Family contacts, blood group, insurance and documents. About 5 minutes."], ["Stick it on", "We post your stickers. Put them on your helmet, bike or windscreen."], ["Someone scans it", "They call 112 and your family in two taps."]].map(([a, b]) => <li key={a}><h3>{a}</h3><p>{b}</p></li>)}</ol></section>
+      <section className="lp-ink"><div className="lp-in lp-two"><div className="stack"><h2>What a helper sees</h2><p>You choose every line. Hidden details never leave our database.</p><Link className="btn amber" href={"/s/" + SAMPLE_CODE}><PhoneIcon size={20} aria-hidden /> Open the sample page</Link></div><ul>{SEES.map(([a, b]) => <li key={a}><strong>{a}</strong><span>{b}</span></li>)}</ul></div></section>
+      <section className="lp-in lp-sec" id="stickers"><h2>Three stickers, shown close to real size</h2><div className="lp-stickers"><figure><RealSticker kind="helmet" url={url} link={link} words="Rider hurt?" /><figcaption><strong>Helmet</strong>62 × 30 mm</figcaption></figure><figure><RealSticker kind="bike" url={url} link={link} words="Need me?" navy /><figcaption><strong>Bike</strong>42 × 60 mm</figcaption></figure><figure><RealSticker kind="car" url={url} link={link} words="In your way?" /><figcaption><strong>Car</strong>86 × 42 mm</figcaption></figure></div></section>
+      <section className="lp-in lp-sec lp-two" id="price"><div className="stack wide"><h2>One plan, every feature</h2><Price /></div><ul className="lp-feat">{FEATURES.map(([a, b]) => <li key={a}><Check aria-hidden /><span><strong>{a}</strong>{b}</span></li>)}</ul></section>
+      <section className="lp-in lp-doors" aria-label="Get started"><Link href="/buy" className="door new"><ShoppingBag size={28} aria-hidden /><h2>New here?</h2><p>Add your details and buy your stickers.</p><span className="btn ink">Buy my stickers</span></Link><Link href="/owner" className="door"><LogIn size={28} aria-hidden /><h2>Already have RideSafe?</h2><p>Log in with your mobile number and PIN.</p><span className="btn">Owner login</span></Link></section>
+      <section className="lp-in lp-sec"><h2>Questions</h2><div className="lp-qa">{QA.map(([a, b]) => <div key={a}><h3>{a}</h3><p>{b}</p></div>)}</div></section>
+    </main>
+    <footer className="lp-foot"><div className="lp-in"><span className="brand"><ShieldCheck aria-hidden size={20} /> RideSafe</span><Link href="/find">Found a sticker? Type its code</Link><Link href="/privacy">Privacy</Link><Link href="/terms">Terms and refunds</Link></div></footer></div>;
 }

@@ -8,13 +8,20 @@ export type Privacy = {
   message: boolean; photo: boolean; social: boolean; mobile: boolean; email: boolean; fullName: boolean; area: boolean;
 };
 
+export const DOCS = [["licence", "Driving licence"], ["rc", "RC (registration)"], ["insurance", "Vehicle insurance"], ["pollution", "Pollution certificate"], ["other", "Other document"]] as const;
+export type DocKind = (typeof DOCS)[number][0];
+/** A Google Drive link, and who may open it after a scan. */
+export type Doc = { link: string; qr: boolean; police: boolean };
+export type Docs = Partial<Record<DocKind, Doc>>;
+export type Catalog = { bike: Record<string, string[]>; car: Record<string, string[]> };
+
 export type Rider = {
   code: string; name: string; photo?: string; mobile: string; email: string;
   instagram: string; facebook: string; link: string; area: string; address: string;
   plate: string; kind: "bike" | "car"; brand: string; model: string; colour: string; theme: Theme;
   insurer: string; insuranceEnds: string; pollutionEnds: string;
   contacts: Contact[]; blood: string; allergies: string; medicines: string; conditions: string;
-  health: Health | null; privacy: Privacy; docsLink: string;
+  health: Health | null; privacy: Privacy; docs: Docs; hasPin?: boolean; policeCode?: string; docViews?: { name: string; badge: string; at: string }[];
   service: { km: string; date: string; history: ServiceEntry[] };
   planEnds: string; joined: string; stickerColour: "amber" | "navy"; words: string; stopped: boolean; stolen: boolean;
 };
@@ -28,7 +35,7 @@ export const PRIVACY: Privacy = {
   photo: true, social: true, mobile: true, email: false, fullName: true, area: false,
 };
 
-export type Shop = { open: boolean; business: string; upi: string; payee: string; whatsapp: string; email: string; prices: { plan: number; renew: number; helmet: number; bike: number; car: number; small: number } };
+export type Shop = { open: boolean; business: string; upi: string; payee: string; whatsapp: string; email: string; promo: string; catalog: Catalog | null; prices: { plan: number; renew: number; helmet: number; bike: number; car: number; small: number } };
 
 export const SIZES = { helmet: "62 × 30 mm", bike: "42 × 60 mm", car: "86 × 42 mm", small: "25 mm" };
 
@@ -36,7 +43,7 @@ export const FEATURES: [string, string][] = [
   ["Call family and 112", "In two taps, from any phone"],
   ["Medical and health insurance", "Shown to people who help you"],
   ["Parking and vehicle messages", "Blocking the way, lights left on"],
-  ["Documents in your own Drive", "You decide who sees them"],
+  ["Documents from your Google Drive", "Choose what police or anyone can open"],
   ["Ride message", "Tell family when you will be back"],
   ["Bike service reminder", "Also insurance and pollution dates"],
   ["Stop a lost sticker", "In one tap"],
@@ -89,7 +96,8 @@ export const SAMPLE: Rider = {
   ],
   blood: "B+", allergies: "Penicillin", medicines: "Thyroxine, 50 mcg", conditions: "",
   health: { company: "Sample Health Insurance", policy: "SHI/2026/0045 8812", holder: "Arjun Mehta", ends: "2027-09-30", cover: "5,00,000", helpline: "1800 000 0000" },
-  privacy: { ...PRIVACY }, docsLink: "",
+  privacy: { ...PRIVACY }, hasPin: true, policeCode: "482913", docViews: [],
+  docs: { licence: { link: "https://drive.google.com/", qr: false, police: true }, rc: { link: "https://drive.google.com/", qr: false, police: true }, insurance: { link: "https://drive.google.com/", qr: true, police: true } },
   service: { km: "13240", date: "2027-04-12", history: [{ date: "2026-10-12", work: ["Oil change", "Chain"], place: "", amount: "2450" }] },
   planEnds: "2027-11-27", joined: "2026-11-28", stickerColour: "amber", words: "Rider hurt?", stopped: false, stolen: false,
 };
@@ -98,7 +106,7 @@ export const BLANK: Rider = {
   code: "", name: "", mobile: "", email: "", instagram: "", facebook: "", link: "", area: "", address: "",
   plate: "", kind: "bike", brand: "", model: "", colour: "", theme: "RideSafe", insurer: "", insuranceEnds: "", pollutionEnds: "",
   contacts: [{ name: "", relation: "", mobile: "" }], blood: "", allergies: "", medicines: "", conditions: "", health: null,
-  privacy: { ...PRIVACY }, docsLink: "", service: { km: "", date: "", history: [] },
+  privacy: { ...PRIVACY }, docs: {}, service: { km: "", date: "", history: [] },
   planEnds: "", joined: "", stickerColour: "amber", words: "Rider hurt?", stopped: false, stolen: false,
 };
 
@@ -107,7 +115,7 @@ export type PublicRider = {
   code: string; name: string; first: string; photo?: string; plate: string; vehicle: string; theme: Theme;
   contacts: Contact[]; blood: string; allergies: string; medicines: string; conditions: string; health: Health | null;
   mobile: string; showMobile: boolean; canMessage: boolean; email: string; instagram: string; facebook: string; link: string; area: string;
-  insuranceEnds: string; ended: boolean; stolen: boolean; stopped: boolean;
+  insuranceEnds: string; docs: { kind: DocKind; link: string }[]; police: boolean; ended: boolean; stolen: boolean; stopped: boolean;
 };
 
 export function publicView(r: Rider, today = new Date()): PublicRider {
@@ -125,6 +133,7 @@ export function publicView(r: Rider, today = new Date()): PublicRider {
     mobile: extra && (p.mobile || p.message) ? r.mobile : "", showMobile: extra && p.mobile, canMessage: extra && p.message,
     email: extra && p.email ? r.email : "", instagram: extra && p.social ? r.instagram : "", facebook: extra && p.social ? r.facebook : "",
     link: extra && p.social ? r.link : "", area: extra && p.area ? r.area : "", insuranceEnds: extra ? r.insuranceEnds : "",
+    docs: extra ? DOCS.filter(([k]) => r.docs?.[k]?.qr).map(([k]) => ({ kind: k, link: r.docs[k]!.link })) : [], police: extra && DOCS.some(([k]) => r.docs?.[k]?.police),
     ended, stolen: r.stolen, stopped: r.stopped,
   };
 }

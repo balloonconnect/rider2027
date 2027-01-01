@@ -36,12 +36,6 @@ export const handle = (s: string) => s.trim().replace(/^https?:\/\/(www\.|m\.)?(
 /** Only plain web links are ever turned into something a stranger can tap. */
 export const safeLink = (s: string) => { if (!s.trim()) return ""; try { const u = new URL(/^https?:\/\//i.test(s) ? s : "https://" + s); return u.protocol === "https:" || u.protocol === "http:" ? u.href : ""; } catch { return ""; } };
 
-/** Shrinks a photo so it fits in this phone's storage. */
-export async function shrinkPhoto(f: File, size = 320): Promise<string> {
-  const img = await createImageBitmap(f); const s = Math.min(img.width, img.height); const c = document.createElement("canvas"); c.width = c.height = size;
-  c.getContext("2d")!.drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, size, size); return c.toDataURL("image/jpeg", 0.8);
-}
-
 /** Calendar file with a reminder 15 days before and one on the day. */
 export function calendarFile(title: string, iso: string, note: string) {
   const d = iso.replace(/-/g, ""); const esc = (s: string) => s.replace(/([,;\\])/g, "\\$1").replace(/\n/g, "\\n");
@@ -49,4 +43,10 @@ export function calendarFile(title: string, iso: string, note: string) {
     `SUMMARY:${esc(title)}`, `DESCRIPTION:${esc(note)}`, "BEGIN:VALARM", "ACTION:DISPLAY", `DESCRIPTION:${esc(title)}`, "TRIGGER:-P15D", "END:VALARM",
     "BEGIN:VALARM", "ACTION:DISPLAY", `DESCRIPTION:${esc(title)}`, "TRIGGER:PT9H", "END:VALARM", "END:VEVENT", "END:VCALENDAR"].join("\r\n");
   const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([body], { type: "text/calendar" })); a.download = title.replace(/[^\w ]/g, "") + ".ics"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+/** Saves rows as a spreadsheet file. A leading = + - @ is neutralised so a cell can never run as a formula. */
+export function downloadCsv(name: string, head: string[], rows: (string | number)[][]) {
+  const cell = (v: string | number) => { const t = String(v ?? ""); return '"' + (/^[=+\-@\t\r]/.test(t) ? "'" : "") + t.replace(/"/g, '""') + '"'; };
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["\ufeff" + [head, ...rows].map((r) => r.map(cell).join(",")).join("\r\n")], { type: "text/csv;charset=utf-8" })); a.download = name + ".csv"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
