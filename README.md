@@ -6,7 +6,9 @@ QR stickers for helmet, bike and car. Anyone can scan one to call 112 and the ri
 | --- | --- |
 | Landing page | `/` (buy at `/buy`) |
 | Bike or car owner | `/owner` |
-| QR scan page | `/CODE`, for example `/7K4P2M` |
+| QR scan page | `/scan` (every sticker has this QR, the helper types the number plate) |
+| One owner's page | `/CODE`, for example `/7K4P2M` |
+| Package page | `/owner/plan` |
 | Admin | `/admin` |
 
 ## Run it

@@ -245,3 +245,4 @@ ol.card.steps{margin:0;padding-left:40px;display:grid;gap:10px;list-style:decima
 .near .pick.full{width:auto}.pick.rec{background:var(--sos);color:#fff;box-shadow:none}.thumb{width:96px;height:96px;object-fit:cover;border-radius:12px}
 .callbtn.wa{background:var(--act-soft);color:var(--act)}.callbtn.wa.done{background:var(--good-soft);color:var(--good-text)}
 .st em{font-style:normal;font-weight:800;background:#fff;color:#12183A;border-radius:1mm;text-align:left;white-space:nowrap;font-size:3.7mm;line-height:5mm;padding:0 1mm;margin-top:.6mm;overflow:hidden}.st-helmet b{font-size:4.2mm;line-height:4.4mm}.st-helmet strong{font-size:6mm;line-height:6.2mm}
+.package{background:var(--act-soft);border-radius:20px;padding:20px;display:grid;gap:8px;box-shadow:inset 0 0 0 2px var(--act)}.package h2{font-size:22px;line-height:28px}.price{font-size:34px;line-height:38px;font-weight:800}

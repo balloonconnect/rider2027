@@ -1,4 +1,4 @@
-import { yearsSince } from "./util";
+import { today, yearsSince } from "./util";
 export type Theme = "RideSafe" | "Green" | "Blue" | "Red" | "Black" | "Silver" | "Orange" | "Yellow";
 export type Contact = { name: string; relation: string; mobile: string };
 export type Health = { company: string; policy: string; holder: string; ends: string; cover: string; helpline: string };
@@ -22,7 +22,7 @@ export type Rider = {
   plate: string; kind: "bike" | "car"; brand: string; model: string; colour: string; theme: Theme;
   insurer: string; insuranceEnds: string; pollutionEnds: string;
   contacts: Contact[]; blood: string; allergies: string; medicines: string; conditions: string;
-  health: Health | null; privacy: Privacy; docs: Docs; hasPin?: boolean; policeCode?: string; notes?: { token: string; at: string; text: string; photo: boolean; voice: boolean }[]; docViews?: { name: string; badge: string; at: string }[];
+  health: Health | null; privacy: Privacy; docs: Docs; hasPin?: boolean; planOff?: boolean; policeCode?: string; notes?: { token: string; at: string; text: string; photo: boolean; voice: boolean }[]; docViews?: { name: string; badge: string; at: string }[];
   service: { km: string; date: string; history: ServiceEntry[] };
   /** Birth date and the day the vehicle was bought. Both optional, never shown to strangers. */
   dob?: string; bought?: string;
@@ -40,7 +40,7 @@ export const PRIVACY: Privacy = {
   photo: true, social: true, mobile: true, email: false, fullName: true, area: false, age: false,
 };
 
-export type Shop = { open: boolean; business: string; upi: string; payee: string; whatsapp: string; email: string; promo: string; catalog: Catalog | null; prices: { plan: number; renew: number; helmet: number; bike: number; car: number; small: number } };
+export type Shop = { open: boolean; business: string; upi: string; payee: string; whatsapp: string; email: string; promo: string; trial?: boolean; catalog: Catalog | null; prices: { plan: number; renew: number; helmet: number; bike: number; car: number; small: number } };
 
 export const SIZES = { helmet: "62 × 30 mm", bike: "42 × 60 mm", car: "86 × 42 mm", small: "25 mm" };
 
@@ -115,6 +115,9 @@ export const BLANK: Rider = {
   planEnds: "", joined: "", stickerColour: "amber", words: "Rider hurt?", stopped: false, stolen: false,
 };
 
+/** True when the plan has ended, or admin turned it off. */
+export const planOver = (r: Rider) => !!r.planOff || (!!r.planEnds && r.planEnds < today());
+
 /** What a stranger may see. Everything the rider hides is removed here, before it is shown or shared. */
 export type PublicRider = {
   code: string; name: string; first: string; photo?: string; plate: string; vehicle: string; theme: Theme;
@@ -123,10 +126,10 @@ export type PublicRider = {
   age?: number | null; insuranceEnds: string; docs: { kind: DocKind; link: string }[]; police: boolean; ended: boolean; stolen: boolean; stopped: boolean;
 };
 
-export function publicView(r: Rider, today = new Date()): PublicRider {
+export function publicView(r: Rider): PublicRider {
   const p = r.privacy;
   const first = r.name.trim().split(/\s+/)[0] || "Rider";
-  const ended = !!r.planEnds && new Date(r.planEnds + "T23:59:59") < today;
+  const ended = planOver(r);
   const extra = !ended && !r.stopped;
   return {
     code: r.code, first, name: p.fullName ? r.name : first, photo: p.photo ? r.photo : undefined,

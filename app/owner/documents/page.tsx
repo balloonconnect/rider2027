@@ -6,13 +6,12 @@ import { Biker } from "@/components/Gate";
 import { Row } from "@/components/ui";
 import type { Rider } from "@/lib/data";
 import { useStore } from "@/lib/store";
-import { today, wa } from "@/lib/util";
+import { wa } from "@/lib/util";
 function Inner({ rider, save }: { rider: Rider; save: (p: Partial<Rider>) => void }) {
   const { newPoliceCode, sample } = useStore(); const [docs, setDocs] = useState(rider.docs); const [e, setE] = useState<Errors>({}); const [msg, setMsg] = useState(""); const [err, setErr] = useState(""); const r = { ...rider, docs };
   useEffect(() => { if (new URLSearchParams(location.search).has("police")) document.getElementById("police")?.scrollIntoView(); }, []);
   const done = () => { const x = checkDocs(r); setE(x); if (Object.keys(x).length) { setMsg(""); return setTimeout(() => document.querySelector<HTMLElement>("[aria-invalid=true]")?.focus(), 0); } const d = cleanDocs(r); setDocs(d); save({ docs: d }); setMsg("Saved."); };
   return <><div className="stack tight"><h1>Documents from Google Drive</h1><p className="muted">In Google Drive, open the file, tap Share, choose “Anyone with the link”, then copy the link and paste it here.</p></div>
-    {!!rider.planEnds && rider.planEnds < today() && <div className="panel amber"><p><b>Your plan has ended, so documents are hidden.</b> Renew to show them again.</p></div>}
     <DocsForm r={r} set={(p) => { if (p.docs) setDocs(p.docs); setE({}); setMsg(""); }} e={e} />
     <div className="savebar"><button className="btn" onClick={done}>Save documents</button>{msg && <p role="status" className="small">{msg}</p>}</div>
     <div className="cards"><section className="dark stack" id="police"><div className="split"><p style={{ color: "var(--on-dark-muted)" }}>Your police code</p><BadgeCheck color="#FFB020" aria-hidden /></div><p className="bigcode">{rider.policeCode}</p><p className="small" style={{ color: "var(--on-dark-muted)" }}>Keep it private. It is not on your sticker or your QR page.</p>{!sample && <button className="btn" style={{ background: "var(--amber)", color: "#12183A" }} onClick={async () => { setErr(""); try { await newPoliceCode(); } catch { setErr("Not changed. Check your internet and try again."); } }}>Make a new code</button>}{err && <p role="alert" className="small">{err}</p>}</section>

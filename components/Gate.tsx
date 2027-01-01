@@ -1,8 +1,9 @@
 "use client";
 import { MessageCircle } from "lucide-react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useState } from "react";
-import type { Rider } from "@/lib/data";
+import { planOver, type Rider } from "@/lib/data";
 import { useShop, useStore } from "@/lib/store";
 import { mobile10, wa } from "@/lib/util";
 import { Field, Nav, Phone, Pin, SideNav, Top } from "./ui";
@@ -22,11 +23,12 @@ function Login() {
 }
 /** Owner screens. Shows the login when nobody is logged in on this phone. */
 export function Biker({ title, back, nav, cols, end, children }: { title: string; back?: string; nav?: boolean; cols?: boolean; end?: React.ReactNode; children: (r: Rider, set: (p: Partial<Rider>) => void) => React.ReactNode }) {
-  const { ready, rider, setRider, full, sample, online, saving, sync, problem } = useStore();
+  const { ready, rider, setRider, full, sample, online, saving, sync, problem } = useStore(); const path = usePathname();
   if (!ready) return <Phone night><div className="body center muted" role="status">Opening...</div></Phone>;
   if (!rider) return <Login />;
   const used = problem === "mobile_used";
   return <Phone theme={rider.theme} night wide side={<SideNav name={rider.name} />}>{sample && <div className="banner">Sample account. Changes are not saved online.</div>}{full && <div className="panel sos" role="alert">This phone&apos;s storage is full, so your last change was not saved here. Try a smaller photo.</div>}
     <Top title={title} back={back} end={end} />{!sample && !online && !saving && <div className="body" style={{ flex: "none", paddingBottom: 12 }}><div className="panel amber" role="status" style={{ flexDirection: "column" }}><p><b>{used ? "This mobile number already has another account." : "Your last change is not saved online."}</b><br />{used ? "Change your mobile number in My profile, then it will save." : "People who scan still see the older details."}</p>{used ? <Link className="btn mini" href="/owner/edit?part=about">My profile</Link> : <button className="btn mini" onClick={sync}>Try again</button>}</div></div>}
+    {planOver(rider) && !/\/owner\/(plan|orders)/.test(path) && <div className="body" style={{ flex: "none", paddingBottom: 12 }}><div className="panel sos" role="status" style={{ flexDirection: "column" }}><p><b>{rider.planOff ? "Your plan is not active." : "Your plan is over."}</b><br />Documents, messages and contact links are off. Call 112, family and medical details still work.</p><Link className="btn mini" href="/owner/plan">Buy a package</Link></div></div>}
     <main className={"body" + (cols ? " cols2" : "")}>{children(rider, setRider)}</main>{nav && <Nav />}</Phone>;
 }

@@ -4,7 +4,7 @@ const URL_ = process.env.NEXT_PUBLIC_SUPABASE_URL || ""; const KEY = process.env
 let c: SupabaseClient | null = null;
 /** Only the admin signs in this way. Owners use their mobile number and PIN. */
 export const auth = () => (c ??= createClient(URL_, KEY, { auth: { flowType: "pkce", storageKey: "ridesafe-admin" } }));
-export type AdminRider = { id: string; code: string; name: string; mobile: string; plate: string; vehicle: string; area: string; address: string; kind: string; joined: string; ends: string; stopped: boolean; stolen: boolean; scans: number };
+export type AdminRider = { id: string; code: string; name: string; mobile: string; plate: string; vehicle: string; area: string; address: string; kind: string; joined: string; ends: string; stopped: boolean; paused: boolean; stolen: boolean; scans: number };
 export type Lead = { id: string; name: string; mobile: string; plate: string; vehicle: string; step: string; status: "New" | "Contacted"; at: string };
 export type AdminOrder = Order & { riderId: string; qty: Record<string, number>; name: string; mobile: string; plate: string; code: string; words: string; colour: string };
 export type AdminData = { riders: AdminRider[]; rider_count: number; orders: AdminOrder[]; scans: { at: string; name: string; plate: string; code: string }[]; leads: Lead[]; log: { at: string; who: string; what: string }[]; admins: string[]; settings: Shop };
@@ -15,6 +15,7 @@ export const saveSettings = (d: Shop) => rpc<Shop>("admin_settings", { p_data: d
 export const setStopped = (id: string, stopped: boolean) => rpc<boolean>("admin_stop", { p_id: id, p_stopped: stopped });
 export const adminRider = (id: string) => rpc<Rider>("admin_rider", { p_id: id });
 export const adminSaveRider = (id: string | null, d: Rider, ends: string, pin: string) => rpc<string>("admin_save_rider", { p_id: id, p_data: d, p_ends: ends, p_pin: pin });
+export const adminPlan = (id: string, on: boolean, ends: string) => rpc<boolean>("admin_plan", { p_id: id, p_on: on, p_ends: ends });
 export const adminNewCode = (id: string) => rpc<string>("admin_new_code", { p_id: id });
 export const adminDelete = (kind: "rider" | "order" | "lead", id: string) => rpc<boolean>("admin_delete", { p_kind: kind, p_id: id });
 export const adminLead = (id: string, status: Lead["status"]) => rpc<boolean>("admin_lead", { p_id: id, p_status: status });
