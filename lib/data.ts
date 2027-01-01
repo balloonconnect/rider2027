@@ -6,7 +6,7 @@ export type ServiceEntry = { date: string; work: string[]; place: string; amount
 
 export type Privacy = {
   family: boolean; blood: boolean; allergies: boolean; medicines: boolean; health: boolean;
-  message: boolean; photo: boolean; social: boolean; mobile: boolean; email: boolean; fullName: boolean; area: boolean; age?: boolean;
+  message: boolean; photo: boolean; social: boolean; mobile: boolean; email: boolean; fullName: boolean; area: boolean; age?: boolean; plate?: boolean;
 };
 
 export const DOCS = [["licence", "Driving licence"], ["rc", "RC (registration)"], ["insurance", "Vehicle insurance"], ["pollution", "Pollution certificate"], ["other", "Other document"]] as const;
@@ -22,7 +22,7 @@ export type Rider = {
   plate: string; kind: "bike" | "car"; brand: string; model: string; colour: string; theme: Theme;
   insurer: string; insuranceEnds: string; pollutionEnds: string;
   contacts: Contact[]; blood: string; allergies: string; medicines: string; conditions: string;
-  health: Health | null; privacy: Privacy; docs: Docs; hasPin?: boolean; policeCode?: string; docViews?: { name: string; badge: string; at: string }[];
+  health: Health | null; privacy: Privacy; docs: Docs; hasPin?: boolean; policeCode?: string; notes?: { token: string; at: string; text: string; photo: boolean; voice: boolean }[]; docViews?: { name: string; badge: string; at: string }[];
   service: { km: string; date: string; history: ServiceEntry[] };
   /** Birth date and the day the vehicle was bought. Both optional, never shown to strangers. */
   dob?: string; bought?: string;
@@ -32,6 +32,8 @@ export type Rider = {
 export type Order = { id: string; kind: "plan" | "renew" | "stickers"; items: string; total: number; address: string; status: "To pay" | "Paid" | "Printing" | "Posted" | "Done" | "Cancelled"; payRef: string; tracking: string; at: string };
 
 export const SAMPLE_CODE = "7K4P2M";
+/** Every sticker carries the same QR. It opens the scan page, where a helper types the number plate. */
+export const commonQR = (host: string) => `HTTPS://${host.toUpperCase()}/SCAN`;
 
 export const PRIVACY: Privacy = {
   family: true, blood: true, allergies: true, medicines: true, health: true, message: true,

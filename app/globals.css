@@ -232,3 +232,16 @@ ol.card.steps{margin:0;padding-left:40px;display:grid;gap:10px;list-style:decima
 
 .near{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.near .pick{display:flex;align-items:center;gap:10px;padding:12px 16px;text-align:left;min-height:56px}
 .near .pick svg{flex:none}:lang(ta) .near .pick{flex-direction:column;align-items:flex-start;gap:6px;padding:12px}
+
+/* ---------- Scan page, messages, and fields that always fit the screen ---------- */
+.field,.fields>*,.withside>*{min-width:0}.field{min-width:0;max-width:100%}.field>label{display:block}.field .hint{color:var(--muted)}
+.field input,.field select,.field textarea,.search{min-width:0;max-width:100%}
+.field input[type=date]{-webkit-appearance:none;appearance:none;display:block;text-align:left}.field input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
+.grid2{grid-template-columns:repeat(2,minmax(0,1fr))}.grid4{grid-template-columns:repeat(4,minmax(0,1fr))}.picks{grid-template-columns:repeat(auto-fill,minmax(min(100%,130px),1fr))}.pick,.btn,.modal,.panel p,h1,h2{overflow-wrap:anywhere}
+.phone{width:100%;overflow-x:clip}.stack,.card,.body>*{min-width:0}.plate.big{max-width:100%}.plate.big i{flex:none}
+.withside{display:flex;gap:8px}.withside>input{flex:1}.pickbtn{flex:none;width:52px;height:52px;border-radius:14px;background:var(--act-soft);color:var(--act);display:grid;place-items:center}
+.gate{display:flex;align-items:center;gap:18px;width:100%;min-height:112px;padding:20px;border-radius:20px;background:var(--act);color:var(--on-act);text-align:left}.gate svg{flex:none}.gate b,.gate span span{display:block}.gate b{font-size:22px;line-height:28px}.gate.sos{background:var(--sos);color:#fff}
+.langpick{min-height:44px;border-radius:99px;border:0;padding:0 12px;background:var(--surface);font-weight:500}
+.near .pick.full{width:auto}.pick.rec{background:var(--sos);color:#fff;box-shadow:none}.thumb{width:96px;height:96px;object-fit:cover;border-radius:12px}
+.callbtn.wa{background:var(--act-soft);color:var(--act)}.callbtn.wa.done{background:var(--good-soft);color:var(--good-text)}
+.st em{font-style:normal;font-weight:800;background:#fff;color:#12183A;border-radius:1mm;text-align:left;white-space:nowrap;font-size:3.7mm;line-height:5mm;padding:0 1mm;margin-top:.6mm;overflow:hidden}.st-helmet b{font-size:4.2mm;line-height:4.4mm}.st-helmet strong{font-size:6mm;line-height:6.2mm}

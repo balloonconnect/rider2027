@@ -1,10 +1,12 @@
 import type { DocKind, Order, PublicRider, Rider, Shop } from "./data";
 /** Every call to the Supabase database goes through here. The publishable key is safe to show; the tables cannot be read with it. */
 const URL_ = process.env.NEXT_PUBLIC_SUPABASE_URL || ""; const KEY = process.env.NEXT_PUBLIC_SUPABASE_KEY || "";
+export type Found = { code: string; first: string; vehicle: string };
+export type Note = { text: string; photo: string | null; voice: string | null; at: string; first: string; plate: string };
 export type Refused = { error: "wrong" | "locked" };
 export type Mine = { rider: Rider; orders: Order[] };
-async function call<T>(fn: string, body: object): Promise<T> {
-  const r = await fetch(`${URL_}/rest/v1/rpc/${fn}`, { method: "POST", headers: { apikey: KEY, "Content-Type": "application/json" }, body: JSON.stringify(body), cache: "no-store", signal: AbortSignal.timeout(15000) });
+async function call<T>(fn: string, body: object, wait = 15000): Promise<T> {
+  const r = await fetch(`${URL_}/rest/v1/rpc/${fn}`, { method: "POST", headers: { apikey: KEY, "Content-Type": "application/json" }, body: JSON.stringify(body), cache: "no-store", signal: AbortSignal.timeout(wait) });
   if (!r.ok) throw new Error((await r.json().catch(() => null))?.message || "http_" + r.status);
   const t = await r.text(); return (t ? JSON.parse(t) : null) as T;
 }
@@ -26,6 +28,11 @@ export const db = {
   remove: (key: string) => call<boolean>("delete_rider", { p_key: key }),
   /** Only counts. Nobody waits for it. */
   counted: (code: string) => { fetch(`${URL_}/rest/v1/rpc/count_scan`, { method: "POST", headers: { apikey: KEY, "Content-Type": "application/json" }, body: JSON.stringify({ p_code: code }), keepalive: true }).catch(() => {}); },
+  /** The common QR asks for the number plate. */
+  findPlate: (plate: string) => call<Found[] | { error: "busy" }>("find_plate", { p_plate: plate }),
+  sendNote: (code: string, text: string, photo: string | null, voice: string | null) => call<string>("send_note", { p_code: code, p_text: text, p_photo: photo, p_voice: voice }, 60000),
+  note: (token: string) => call<Note | null>("get_note", { p_token: token }, 30000),
+  deleteNote: (key: string, token: string) => call<Mine>("delete_note", { p_key: key, p_token: token }),
   scan: (code: string) => call<PublicRider | null>("scan", { p_code: code }),
 };
 /** A random private key that opens one rider's account. It is made on the phone and only its hash is stored in the database. */

@@ -14,7 +14,7 @@ function write(s: State) { try { localStorage.setItem(KEY, JSON.stringify(s)); r
 
 type Store = State & {
   ready: boolean; full: boolean; saving: boolean; problem: string; sample: boolean; online: boolean;
-  setRider: (p: Partial<Rider>) => void; openSample: () => void; create: (r: Rider, pin: string, lead: string, order: boolean) => Promise<boolean>; login: (mobile: string, pin: string) => Promise<PinError>; setPin: (old: string, pin: string) => Promise<PinError>; logout: () => Promise<void>; newPoliceCode: () => Promise<void>;
+  setRider: (p: Partial<Rider>) => void; openSample: () => void; create: (r: Rider, pin: string, lead: string, order: boolean) => Promise<boolean>; login: (mobile: string, pin: string) => Promise<PinError>; setPin: (old: string, pin: string) => Promise<PinError>; logout: () => Promise<void>; newPoliceCode: () => Promise<void>; deleteNote: (token: string) => Promise<void>;
   sync: () => Promise<void>; newCode: () => Promise<void>; order: (kind: Order["kind"], qty: Record<string, number>, address: string) => Promise<void>; payRef: (id: string, ref: string) => Promise<void>; refresh: () => Promise<void>; clear: () => Promise<void>;
 };
 const Ctx = createContext<Store | null>(null);
@@ -59,6 +59,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     setPin: async (old, pin) => { const k = await settled(); const m = await db.setPin(k, old, pin); if (refused(m)) return m.error; take(k, m); return ""; },
     logout: async () => { const k = read().key; if (k) { await settled(); await db.logout(k); } try { localStorage.removeItem(KEY); } catch { /* nothing to remove */ } setS(EMPTY); },
     newPoliceCode: async () => { const k = await settled(); take(k, await db.policeCode(k)); },
+    deleteNote: async (token) => { const k = await settled(); take(k, await db.deleteNote(k, token)); },
     sync,
     newCode: async () => { const k = await settled(); take(k, await db.newCode(k)); },
     order: async (kind, qty, address) => { const k = await settled(); take(k, await db.order(k, kind, qty, address)); },

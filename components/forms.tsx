@@ -5,6 +5,7 @@ import { BIKES, CARS, coloursFor, DOCS, type DocKind, type Privacy, type Rider }
 import { useShop } from "@/lib/store";
 import { cleanPlate, mobile10, safeLink, today, yearsSince } from "@/lib/util";
 import PhotoCrop from "./PhotoCrop";
+import PickContact from "./PickContact";
 import { Avatar, Field, Row, Toggle } from "./ui";
 
 export type Errors = Record<string, string>;
@@ -49,20 +50,23 @@ export function VehicleForm({ r, set, e }: P) {
     {r.model && <div className="fields"><Field label="Date you bought it (optional, private)" type="date" value={r.bought || ""} onChange={(bought) => set({ bought })} error={e.bought} /></div>}
   </div>;
 }
-export function PapersForm({ r, set }: P) {
-  return <div className="fields"><Field label="Insurance company (optional)" value={r.insurer} onChange={(insurer) => set({ insurer })} /><Field label="Insurance valid until" type="date" value={r.insuranceEnds} onChange={(insuranceEnds) => set({ insuranceEnds })} /><Field label="Pollution certificate valid until" type="date" value={r.pollutionEnds} onChange={(pollutionEnds) => set({ pollutionEnds })} /></div>;
+export function PapersForm({ r, set, e, short }: P & { short?: boolean }) {
+  return <div className="fields"><Field label="Insurance company" value={r.insurer} onChange={(insurer) => set({ insurer })} error={e.insurer} hint="Example: New India Assurance, ICICI Lombard" max={60} /><Field label="Insurance valid until" type="date" value={r.insuranceEnds} onChange={(insuranceEnds) => set({ insuranceEnds })} />{!short && <Field label="Pollution certificate valid until" type="date" value={r.pollutionEnds} onChange={(pollutionEnds) => set({ pollutionEnds })} />}</div>;
 }
 export function ContactsForm({ r, set, e }: P) {
   const up = (i: number, p: object) => set({ contacts: r.contacts.map((c, k) => (k === i ? { ...c, ...p } : c)) });
   return <div className="stack wide">{r.contacts.map((c, i) => <div className="card pad stack" key={i}><div style={{ display: "flex", alignItems: "center" }}><h2 style={{ flex: 1 }}>{i === 0 ? "First person to call" : "Contact " + (i + 1)}</h2>{r.contacts.length > 1 && <button type="button" className="iconbtn" aria-label={"Remove contact " + (i + 1)} onClick={() => set({ contacts: r.contacts.filter((_, k) => k !== i) })}><Trash2 size={20} /></button>}</div>
-    <div className="fields"><Field label="Name" value={c.name} onChange={(name) => up(i, { name })} error={e["n" + i]} max={40} /><Field label="Who are they to you?" value={c.relation} onChange={(relation) => up(i, { relation })} options={["Wife", "Husband", "Mother", "Father", "Brother", "Sister", "Son", "Daughter", "Friend", "Family doctor", "Other"]} /><Field label="Mobile number" value={c.mobile} onChange={(v) => up(i, { mobile: mob(v) })} error={e["m" + i]} inputMode="tel" max={16} /></div></div>)}
+    <div className="fields"><Field label="Name" value={c.name} onChange={(name) => up(i, { name })} error={e["n" + i]} max={40} /><Field label="Who are they to you?" value={c.relation} onChange={(relation) => up(i, { relation })} options={["Wife", "Husband", "Mother", "Father", "Brother", "Sister", "Son", "Daughter", "Friend", "Family doctor", "Other"]} /><Field label="Mobile number" value={c.mobile} onChange={(v) => up(i, { mobile: mob(v) })} error={e["m" + i]} inputMode="tel" max={16} side={<PickContact onPick={(name, mobile) => up(i, { mobile, ...(c.name.trim() ? {} : { name }) })} />} /></div></div>)}
     {r.contacts.length < 5 && <button type="button" className="btn quiet" onClick={() => set({ contacts: [...r.contacts, { name: "", relation: "", mobile: "" }] })}><Plus size={20} aria-hidden /> Add another person</button>}</div>;
 }
-export function MedicalForm({ r, set }: P) {
+/** Once any policy detail is typed, the company name is needed too. */
+export const checkMedical = (r: Rider): Errors => { const h = r.health; return h && !h.company.trim() && (h.policy || h.ends || h.cover || h.helpline).trim() ? { hcompany: "Type the insurance company." } : {}; };
+export const checkPapers = (r: Rider): Errors => (r.insurer.trim() ? {} : { insurer: "Type the insurance company." });
+export function MedicalForm({ r, set, e }: P) {
   const h = r.health || { company: "", policy: "", holder: r.name, ends: "", cover: "", helpline: "" }; const hs = (p: object) => set({ health: { ...h, ...p } });
   return <div className="stack" style={{ gap: 24 }}><section className="stack"><h2>Blood group</h2><div className="grid4">{["A+", "A-", "B+", "B-", "O+", "O-", "AB+", "AB-"].map((b) => <button type="button" key={b} className="pick" aria-pressed={r.blood === b} onClick={() => set({ blood: r.blood === b ? "" : b })}>{b}</button>)}</div>
-    <div className="fields"><Field label="Allergies" value={r.allergies} onChange={(allergies) => set({ allergies })} placeholder="For example, penicillin" /><Field label="Daily medicines" value={r.medicines} onChange={(medicines) => set({ medicines })} /><Field label="Health conditions" value={r.conditions} onChange={(conditions) => set({ conditions })} /></div></section>
-    <section className="stack"><div><h2>Health insurance</h2><p className="small muted">Hospitals ask for this first. Leave it blank if you have none.</p></div><div className="fields"><Field label="Insurance company" value={h.company} onChange={(company) => hs({ company })} /><Field label="Policy number" value={h.policy} onChange={(policy) => hs({ policy })} max={40} /><Field label="Policy holder" value={h.holder} onChange={(holder) => hs({ holder })} /><Field label="Valid until" type="date" value={h.ends} onChange={(ends) => hs({ ends })} /><Field label="Cover amount in rupees" value={h.cover} onChange={(cover) => hs({ cover: cover.replace(/[^\d,]/g, "") })} inputMode="numeric" /><Field label="Helpline number" value={h.helpline} onChange={(helpline) => hs({ helpline: helpline.replace(/[^\d +]/g, "") })} inputMode="tel" max={20} /></div></section></div>;
+    <div className="fields"><Field label="Allergies" value={r.allergies} onChange={(allergies) => set({ allergies })} hint="Example: penicillin, peanuts, dust" /><Field label="Daily medicines" value={r.medicines} onChange={(medicines) => set({ medicines })} hint="Example: Metformin 500 mg, morning and night" /><Field label="Health conditions" value={r.conditions} onChange={(conditions) => set({ conditions })} hint="Example: diabetes, asthma, high blood pressure" /></div></section>
+    <section className="stack"><div><h2>Health insurance</h2><p className="small muted">Hospitals ask for this first. Leave it blank if you have none.</p></div><div className="fields"><Field label="Insurance company" value={h.company} onChange={(company) => hs({ company })} error={e.hcompany} /><Field label="Policy number" value={h.policy} onChange={(policy) => hs({ policy })} max={40} /><Field label="Policy holder" value={h.holder} onChange={(holder) => hs({ holder })} /><Field label="Valid until" type="date" value={h.ends} onChange={(ends) => hs({ ends })} /><Field label="Cover amount in rupees" value={h.cover} onChange={(cover) => hs({ cover: cover.replace(/[^\d,]/g, "") })} inputMode="numeric" /><Field label="Helpline number" value={h.helpline} onChange={(helpline) => hs({ helpline: helpline.replace(/[^\d +]/g, "") })} inputMode="tel" max={20} /></div></section></div>;
 }
 
 /** Turns what was typed into clean Google Drive links. */
@@ -77,8 +81,8 @@ export function DocsForm({ r, set, e }: P) {
 export const PRIVACY_ROWS: [string, [keyof Privacy, string, string][]][] = [
   ["In an emergency", [["family", "Call buttons for family", "Names show. Numbers show only in the phone's call screen."], ["blood", "Blood group", ""], ["allergies", "Allergies", ""], ["medicines", "Medicines and conditions", ""], ["health", "Health insurance", "Company, policy number and helpline"]]],
   ["Contacting the owner", [["message", "Messages from strangers", "Opens WhatsApp or SMS"], ["mobile", "Mobile number", "Shown with a call button"], ["social", "Instagram and Facebook", ""], ["email", "Email", ""]]],
-  ["About the owner", [["photo", "Photo", "Helps people know who it is"], ["fullName", "Full name", "Off shows the first name"], ["age", "Age", "Helps a doctor. Your date of birth never shows."], ["area", "Area", ""]]],
+  ["About the owner", [["photo", "Photo", "Helps people know who it is"], ["fullName", "Full name", "Off shows the first name"], ["age", "Age", "Helps a doctor. Your date of birth never shows."], ["plate", "Open with number plate", "The sticker QR needs this. Off means only your private link works."], ["area", "Area", ""]]],
 ];
 export function PrivacyForm({ r, set }: Omit<P, "e">) {
-  return <div className="cards">{PRIVACY_ROWS.map(([t, rows]) => <section className="stack" key={t}><h2>{t}</h2><div className="card">{rows.map(([k, l, n]) => <Row key={k} title={l} note={n || undefined} end={<Toggle on={!!r.privacy[k]} label={l} onChange={(v) => set({ privacy: { ...r.privacy, [k]: v } })} />} />)}</div></section>)}</div>;
+  return <div className="cards">{PRIVACY_ROWS.map(([t, rows]) => <section className="stack" key={t}><h2>{t}</h2><div className="card">{rows.map(([k, l, n]) => <Row key={k} title={l} note={n || undefined} end={<Toggle on={k === "plate" ? r.privacy.plate !== false : !!r.privacy[k]} label={l} onChange={(v) => set({ privacy: { ...r.privacy, [k]: v } })} />} />)}</div></section>)}</div>;
 }

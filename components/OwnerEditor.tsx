@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { adminDelete, adminNewCode, adminOrder, adminRider, adminSaveRider } from "@/lib/admin";
 import { BLANK, type Rider } from "@/lib/data";
 import { addYear, cleanPlate, mobile10, rupees, showDate, today, notSaved } from "@/lib/util";
-import { AboutForm, checkAbout, checkContacts, checkDocs, checkPlate, checkVehicle, cleanDocs, ContactsForm, DocsForm, MedicalForm, PapersForm, PlateForm, PrivacyForm, VehicleForm, type Errors } from "./forms";
+import { AboutForm, checkAbout, checkContacts, checkDocs, checkMedical, checkPapers, checkPlate, checkVehicle, cleanDocs, ContactsForm, DocsForm, MedicalForm, PapersForm, PlateForm, PrivacyForm, VehicleForm, type Errors } from "./forms";
 import { Field, Modal, Pin, Row, Toggle } from "./ui";
 import type { Shop } from "@/lib/data";
 
@@ -18,7 +18,7 @@ export default function OwnerEditor({ id, start, shop, close, reload }: { id: st
   const why = (x: unknown) => { const t = String(x); return t.includes("mobile_used") ? "This mobile number already belongs to another owner." : t.includes("weak_pin") ? "That PIN is too easy to guess. Choose another with 6 digits." : t.includes("bad_address") ? "Add a full delivery address first, then save." : t.includes("bad_details") ? "Some details are missing. Check name, mobile, plate and contacts." : notSaved(x); };
   const run = async (fn: () => Promise<unknown>, ok: string) => { setBusy(true); setErr(""); setMsg(""); try { await fn(); await reload(); setMsg(ok); } catch (x) { setErr(why(x)); } setBusy(false); };
   const save = async () => {
-    const x: Errors = { ...checkPlate(r), ...checkAbout(r), ...checkVehicle(r), ...checkContacts(r), ...checkDocs(r), ...(pin && !/^\d{6}$/.test(pin) ? { pin: "A PIN has 6 digits." } : {}) };
+    const x: Errors = { ...checkPlate(r), ...checkAbout(r), ...checkVehicle(r), ...checkContacts(r), ...checkDocs(r), ...checkMedical(r), ...checkPapers(r), ...(pin && !/^\d{6}$/.test(pin) ? { pin: "A PIN has 6 digits." } : {}) };
     if (Object.keys(x).length) { setE(x); setErr("Check the details marked in red."); setTimeout(() => { const el = document.querySelector<HTMLElement>("[aria-invalid=true]"); el?.focus(); }, 50); return; }
     const d = { ...r, mobile: mobile10(r.mobile), plate: cleanPlate(r.plate), health: r.health?.company ? r.health : null, docs: cleanDocs(r) };
     setBusy(true); setErr(""); setMsg("");
@@ -26,13 +26,13 @@ export default function OwnerEditor({ id, start, shop, close, reload }: { id: st
   };
   const G = (title: string, children: React.ReactNode, keys: string[] = []) => <details className="group" open={!id || keys.some((k) => Object.keys(e).some((x) => x.startsWith(k))) || undefined}><summary>{title}</summary><div className="inner">{children}</div></details>;
   const order = (kind: "plan" | "renew" | "stickers", q = {}) => run(() => adminOrder(id!, kind, q, r.address), "Order added. Open Orders to mark it Paid.");
-  return <div className="editor"><div className="bar"><div className="stack tight"><button className="textbtn" onClick={() => close()}><ArrowLeft size={18} aria-hidden /> All owners</button><h1>{id ? r.name || "Owner" : "Add an owner"}</h1></div>{id && <a className="btn mini plain" href={"/s/" + r.code} target="_blank" rel="noopener noreferrer"><ExternalLink size={16} aria-hidden /> QR page</a>}</div>
+  return <div className="editor"><div className="bar"><div className="stack tight"><button className="textbtn" onClick={() => close()}><ArrowLeft size={18} aria-hidden /> All owners</button><h1>{id ? r.name || "Owner" : "Add an owner"}</h1></div>{id && <a className="btn mini plain" href={"/s/" + r.code + "?open=1"} target="_blank" rel="noopener noreferrer"><ExternalLink size={16} aria-hidden /> QR page</a>}</div>
     {G("Name, photo and contact", <AboutForm {...f} />, ["name", "mobile", "email", "dob"])}
     {G("Vehicle", <div className="stack" style={{ gap: 24 }}><PlateForm {...f} /><VehicleForm key={r.kind} {...f} /></div>, ["plate", "brand", "model", "colour", "bought"])}
     {G("Emergency contacts", <ContactsForm {...f} />, ["n0", "n1", "n2", "n3", "n4", "m0", "m1", "m2", "m3", "m4"])}
-    {G("Medical and health insurance", <MedicalForm {...f} />)}
+    {G("Medical and health insurance", <MedicalForm {...f} />, ["hcompany"])}
     {G("Documents", <DocsForm {...f} />, ["dlicence", "drc", "dinsurance", "dpollution", "dother"])}
-    {G("Insurance, pollution and service dates", <div className="stack wide"><PapersForm {...f} /><div className="fields"><Field label="Next service date" type="date" value={r.service.date} onChange={(date) => set({ service: { ...r.service, date } })} /><Field label="Next service km" value={r.service.km} onChange={(km) => set({ service: { ...r.service, km: km.replace(/\D/g, "") } })} inputMode="numeric" max={7} /></div></div>)}
+    {G("Insurance, pollution and service dates", <div className="stack wide"><PapersForm {...f} /><div className="fields"><Field label="Next service date" type="date" value={r.service.date} onChange={(date) => set({ service: { ...r.service, date } })} /><Field label="Next service km" value={r.service.km} onChange={(km) => set({ service: { ...r.service, km: km.replace(/\D/g, "") } })} inputMode="numeric" max={7} /></div></div>, ["insurer"])}
     {G("What strangers see", <PrivacyForm r={r} set={set} />)}
     {G("Plan, address and login", <div className="stack wide"><div className="fields"><div className="stack" style={{ gap: 8 }}><Field label="Plan ends on" type="date" value={r.planEnds} onChange={(planEnds) => set({ planEnds })} /><div style={{ display: "flex", gap: 16 }}><button type="button" className="textbtn" onClick={() => set({ planEnds: addYear(r.planEnds && r.planEnds > today() ? r.planEnds : today()) })}>Add 1 year</button>{r.planEnds && <button type="button" className="textbtn" onClick={() => set({ planEnds: "" })}>Remove plan</button>}</div></div>
       <div className="stack" style={{ gap: 8 }}><Pin label={r.hasPin ? "Set a new 6-digit PIN" : "Give a 6-digit PIN"} value={pin} onChange={(v) => { setPin(v); setE({}); setDirty(true); }} error={e.pin} fresh /><p className="small muted">{r.hasPin ? "Use this when an owner forgets their PIN. Check it is really them first." : "Without a PIN, this owner cannot log in."}</p></div></div><Field label="Delivery address" value={r.address} onChange={(address) => set({ address })} area max={300} />

@@ -31,6 +31,8 @@ export const newCode = () => {
 };
 
 export const wa = (mobile: string, text: string) => `https://wa.me/91${mobile}?text=${encodeURIComponent(text)}`;
+/** One SMS to several people. iPhones and Android phones write this link differently. */
+export const smsTo = (mobiles: string[], text: string) => { const n = mobiles.map((m) => "+91" + m).join(","), b = encodeURIComponent(text); const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1); return ios && mobiles.length > 1 ? `sms:/open?addresses=${n}&body=${b}` : ios ? `sms:${n}&body=${b}` : `sms:${n}?body=${b}`; };
 export const waAny = (text: string) => `https://wa.me/?text=${encodeURIComponent(text)}`;
 export const handle = (s: string) => s.trim().replace(/^https?:\/\/(www\.|m\.)?(instagram|facebook)\.com\//i, "").replace(/^(www\.)?(instagram|facebook)\.com\//i, "").replace(/^@/, "").replace(/[/?].*$/, "");
 /** Only plain web links are ever turned into something a stranger can tap. */

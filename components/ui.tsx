@@ -25,10 +25,11 @@ export function Toggle({ on, onChange, label }: { on: boolean; onChange: (v: boo
   return <button type="button" role="switch" className="toggle" aria-checked={on} aria-label={label} onClick={() => onChange(!on)}><i /></button>;
 }
 export const Pin = ({ label, value, onChange, error, fresh }: { label: string; value: string; onChange: (v: string) => void; error?: string; fresh?: boolean }) => <Field label={label} value={value} onChange={(v) => onChange(v.replace(/\D/g, ""))} error={error} type="password" inputMode="numeric" max={6} autoComplete={fresh ? "new-password" : "current-password"} />;
-type FieldProps = { label: string; value: string; onChange: (v: string) => void; type?: string; placeholder?: string; error?: string; options?: string[]; inputMode?: "numeric" | "tel" | "email" | "text"; area?: boolean; max?: number; autoComplete?: string };
-export function Field({ label, value, onChange, type = "text", placeholder, error, options, inputMode, area, max = 120, autoComplete }: FieldProps) {
-  const id = useId(); const a = { id, value, "aria-invalid": !!error, "aria-describedby": error ? id + "e" : undefined, onChange: (e: { target: { value: string } }) => onChange(e.target.value) };
-  return (<label className="field" htmlFor={id}><span>{label}</span>{options ? <select {...a}><option value="">Choose</option>{options.map((o) => <option key={o}>{o}</option>)}</select> : area ? <textarea {...a} placeholder={placeholder} maxLength={max} /> : <input {...a} type={type} placeholder={placeholder} inputMode={inputMode} maxLength={max} autoComplete={autoComplete} />}{error && <span className="err" id={id + "e"}>{error}</span>}</label>);
+type FieldProps = { label: string; value: string; onChange: (v: string) => void; type?: string; placeholder?: string; error?: string; options?: string[]; inputMode?: "numeric" | "tel" | "email" | "text"; area?: boolean; max?: number; autoComplete?: string; hint?: string; side?: React.ReactNode };
+export function Field({ label, value, onChange, type = "text", placeholder, error, options, inputMode, area, max = 120, autoComplete, hint, side }: FieldProps) {
+  const id = useId(); const a = { id, value, "aria-invalid": !!error, "aria-describedby": [error && id + "e", hint && id + "h"].filter(Boolean).join(" ") || undefined, onChange: (e: { target: { value: string } }) => onChange(e.target.value) };
+  const box = options ? <select {...a}><option value="">Choose</option>{options.map((o) => <option key={o}>{o}</option>)}</select> : area ? <textarea {...a} placeholder={placeholder} maxLength={max} /> : <input {...a} type={type} placeholder={placeholder} inputMode={inputMode} maxLength={max} autoComplete={autoComplete} />;
+  return <div className="field"><label htmlFor={id}>{label}</label>{side ? <div className="withside">{box}{side}</div> : box}{hint && <span className="hint" id={id + "h"}>{hint}</span>}{error && <span className="err" id={id + "e"}>{error}</span>}</div>;
 }
 export function Choice({ on, title, note, onClick }: { on: boolean; title: string; note?: string; onClick: () => void }) {
   return <button type="button" role="radio" aria-checked={on} className="choice" onClick={onClick}><span><span className="strong" style={{ display: "block" }}>{title}</span>{note && <span className="small muted">{note}</span>}</span></button>;
@@ -67,7 +68,7 @@ export function SideNav({ name }: { name: string }) {
   return <nav className="side owner-side noprint" aria-label="Main menu"><Link href="/" className="title brand"><ShieldCheck color="#FFB020" aria-hidden /> RideSafe</Link>{items.map(([h, l, I]) => <Link key={h} href={h} aria-current={p === h ? "page" : undefined}><I size={20} aria-hidden />{l}</Link>)}<span style={{ flex: 1 }} /><span className="small" style={{ padding: "8px 14px" }}>{name}</span></nav>;
 }
 /** Real-size sticker, in millimetres. */
-export function RealSticker({ kind, url, link, words, navy }: { kind: string; url: string; link: string; words: string; navy?: boolean }) {
+export function RealSticker({ kind, url, link, words, navy, plate }: { kind: string; url: string; link: string; words: string; navy?: boolean; plate?: string }) {
   const ta = /[\u0B80-\u0BFF]/.test(words);
-  return <div className={`st st-${kind} ${navy ? "navy" : ""} ${ta ? "ta" : ""}`}><div className="sq"><QR value={url} /></div>{kind !== "small" && <div className="sw"><b>{words}</b><strong>{ta ? "ஸ்கேன் செய்க" : "Scan me"}</strong><span>{link}</span></div>}</div>;
+  return <div className={`st st-${kind} ${navy ? "navy" : ""} ${ta ? "ta" : ""}`}><div className="sq"><QR value={url} /></div>{kind !== "small" && <div className="sw"><b>{words}</b><strong>{ta ? "ஸ்கேன் செய்க" : "Scan me"}</strong>{kind === "helmet" && <em>{plate || "No."}</em>}<span>{link}</span></div>}</div>;
 }
