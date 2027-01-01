@@ -2,7 +2,6 @@ export type Theme = "RideSafe" | "Green" | "Blue" | "Red" | "Black" | "Silver" |
 export type Contact = { name: string; relation: string; mobile: string };
 export type Health = { company: string; policy: string; holder: string; ends: string; cover: string; helpline: string };
 export type ServiceEntry = { date: string; work: string[]; place: string; amount: string };
-export type Request = { id: string; who: string; name: string; place: string; at: string; status: "waiting" | "allowed" | "refused" };
 
 export type Privacy = {
   family: boolean; blood: boolean; allergies: boolean; medicines: boolean; health: boolean;

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { publicView, SAMPLE, SAMPLE_CODE, type PublicRider } from "@/lib/data";
 import { makeT, type Lang } from "@/lib/i18n";
-import { readShare } from "@/lib/share";
+import { db } from "@/lib/db";
 import { useStore } from "@/lib/store";
 import { handle, safeLink, showDate, showMobile, wa } from "@/lib/util";
 import { Avatar, Choice, Field, Modal, Phone, Plate, Row, Top } from "./ui";
@@ -14,18 +14,22 @@ type View = "main" | "help" | "message" | "docs";
 
 export default function Emergency({ code }: { code: string }) {
   const { ready, rider } = useStore();
-  const [r, setR] = useState<PublicRider | null | undefined>(undefined); const [shared, setShared] = useState(false);
+  const [r, setR] = useState<PublicRider | null | undefined>(undefined); const [failed, setFailed] = useState(false); const [tries, setTries] = useState(0);
   const [view, setView] = useState<View>("main"); const [lang, setLang] = useState<Lang>("en");
   const [place, setPlace] = useState<Place | null>(null); const [locState, setLocState] = useState<"idle" | "busy" | "no">("idle");
   const [sample, setSample] = useState("");
 
   useEffect(() => {
     if (!ready) return;
-    const s = location.hash.length > 1 ? readShare(location.hash) : null;
-    setShared(!!s && rider?.code !== code);
-    setR(rider && rider.code === code ? publicView(rider) : s ? s : code === SAMPLE_CODE ? publicView(SAMPLE) : null);
     if (navigator.language?.startsWith("ta")) setLang("ta");
-  }, [ready, rider, code]);
+    if (code === SAMPLE_CODE) return setR(publicView(rider?.code === code ? rider : SAMPLE));
+    if (!/^[A-HJ-NP-Z2-9]{6}$/.test(code)) return setR(null);
+    let on = true; setFailed(false);
+    db.scan(code).then((x) => on && setR(x)).catch(() => on && setFailed(true));
+    return () => { on = false; };
+    // The rider on this phone only matters for the sample page.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, code, tries]);
   useEffect(() => { window.scrollTo(0, 0); }, [view]);
 
   const locate = useCallback(() => new Promise<Place | null>((ok) => {
@@ -37,10 +41,10 @@ export default function Emergency({ code }: { code: string }) {
     }, () => { setLocState("no"); ok(null); }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 30000 });
   }), []);
 
-  if (r === undefined) return <Phone night><div className="body center muted" role="status">Opening...</div></Phone>;
+  if (r === undefined) return <Phone night><Top title="RideSafe" /><main className="body"><div className="stack tight" role="status"><h1>{failed ? "The page did not load" : "Opening..."}</h1><p className="muted">{failed ? "The internet may be weak here. You can still call 112." : "You do not need to wait to call 112."}</p></div><div className="stack"><a className="btn sos" href="tel:112"><PhoneIcon size={22} aria-hidden /> Someone hurt? Call 112</a>{failed && <button className="btn quiet" onClick={() => setTries(tries + 1)}>Try again</button>}</div></main></Phone>;
   if (r === null) return <NotFound code={code} />;
 
-  const isSample = code === SAMPLE_CODE && !shared;
+  const isSample = code === SAMPLE_CODE;
   const t = makeT(lang); const n = r.first; const first = r.contacts[0];
   // The sample page must never start a real call or message.
   const guard = (what: string) => (e: React.MouseEvent) => { if (isSample) { e.preventDefault(); setSample(what); } };
@@ -52,7 +56,7 @@ export default function Emergency({ code }: { code: string }) {
     const msg = `${r.first} may be hurt. I scanned the RideSafe sticker on ${r.plate}.` + (p ? ` We are here: ${p.url}` : " Please call me."); const u = first ? wa(first.mobile, msg) : ""; if (w && u) w.location.href = u; else if (u) location.href = u;
   };
   const help = () => { setView("help"); if (!place) locate(); };
-  const top = <>{(isSample || shared) && <div className="banner">{isSample ? "Sample page. Nothing here makes a real call." : "Test page. These details came from the link you opened."}</div>}</>;
+  const top = <>{isSample && <div className="banner">Sample page. Nothing here makes a real call.</div>}</>;
   const modal = sample && <Modal title="This is a sample" onClose={() => setSample("")}><p>On a real sticker, this would {sample}.</p><button className="btn" autoFocus onClick={() => setSample("")}>OK</button></Modal>;
   const wrap = (x: React.ReactNode) => <Phone theme={r.theme} night lang={lang}>{top}{x}{modal}</Phone>;
 
@@ -124,7 +128,7 @@ function Docs({ r, onBack, guard }: { r: PublicRider; onBack: () => void; guard:
     <div className="foot"><a className="btn" aria-disabled={!name.trim()} style={name.trim() ? {} : { opacity: 0.5, pointerEvents: "none" }} tabIndex={name.trim() ? 0 : -1} href={wa(r.mobile, text)} target="_blank" rel="noopener noreferrer" onClick={guard("send this request to the owner on WhatsApp")}><FileText size={20} aria-hidden /> Send request</a></div></main></>;
 }
 function NotFound({ code }: { code: string }) {
-  return <Phone night><Top title="RideSafe" /><main className="body"><div className="stack tight"><h1>This sticker is not set up here</h1><p className="muted">Code {code.slice(0, 12)}. In this test version, a rider&apos;s page opens only on the phone where it was made, or from their test QR.</p></div>
+  return <Phone night><Top title="RideSafe" /><main className="body"><div className="stack tight"><h1>No rider has this code</h1><p className="muted">Code {code.slice(0, 12)}. It may be typed wrong, or the owner has replaced this sticker.</p></div>
     <div className="stack"><a className="btn sos" href="tel:112"><PhoneIcon size={22} aria-hidden /> Someone hurt? Call 112</a><Link className="btn quiet" href="/find">Check the code again</Link></div>
     <div className="card"><Row icon={PhoneIcon} title="You can still get help" note="112 works without RideSafe" /><Row icon={ShieldCheck} title="Look for an ID or phone" note="Many phones show emergency contacts when locked" /></div></main></Phone>;
 }

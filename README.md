@@ -15,13 +15,19 @@ QR stickers for helmet, bike and car. Anyone can scan one to call 112 and the ri
 
 ```
 npm install
+cp .env.example .env.local   # then fill in the Supabase URL and publishable key
 npm run dev
 ```
 
-## This is a test version
+## How data is kept
 
-- There is no database. Everything is saved in the browser through `lib/store.tsx`. To add a database, replace `read()` and `write()` there, and look up codes in `components/Emergency.tsx`.
-- Printed short links (`/CODE`) open a rider's page only on the phone where it was made. The test QR carries the details inside the link, so it opens on any phone.
-- No sign-in, payment, delivery, or alerts sent by a server. `/admin` has no sign-in and must never show real riders until it does.
+- Supabase holds riders and orders. The SQL is in `supabase/migrations`. Tables are in a private schema, and the app can only call the functions in `lib/db.ts`.
+- `scan(code)` returns only what the rider chose to show. Hiding happens in the database.
+- A rider's account is opened by a random private key kept on their phone. Only its hash is stored. Losing the phone without saving the key means losing the account, until SMS sign-in is added.
+
+## Before launch
+
+- `/admin` shows made-up riders and has no sign-in. Add sign-in before it shows real ones.
+- No payment or delivery. `renew_plan_test` renews for free and must be replaced.
 - Prices are samples, in `lib/data.ts`.
-- Check the first-aid text, legal text and Tamil wording before launch.
+- Check the first-aid text, legal text and Tamil wording.
