@@ -1,14 +1,16 @@
+import type { Order, Shop } from "./data";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 const URL_ = process.env.NEXT_PUBLIC_SUPABASE_URL || ""; const KEY = process.env.NEXT_PUBLIC_SUPABASE_KEY || "";
 let c: SupabaseClient | null = null;
 /** Only the admin signs in this way. Bikers use their private key instead. */
 export const auth = () => (c ??= createClient(URL_, KEY, { auth: { flowType: "pkce", storageKey: "ridesafe-admin" } }));
 export type AdminRider = { id: string; code: string; name: string; mobile: string; plate: string; vehicle: string; area: string; joined: string; ends: string; stopped: boolean; stolen: boolean; scans: number };
-export type AdminOrder = { id: string; name: string; plate: string; address: string; items: string; total: number; status: string; at: string };
-export type AdminData = { riders: AdminRider[]; rider_count: number; orders: AdminOrder[]; scans: { at: string; name: string; plate: string; code: string }[]; admins: string[] };
+export type AdminOrder = Order & { qty: Record<string, number>; name: string; mobile: string; plate: string; code: string; words: string; colour: string };
+export type AdminData = { riders: AdminRider[]; rider_count: number; orders: AdminOrder[]; scans: { at: string; name: string; plate: string; code: string }[]; admins: string[]; settings: Shop };
 async function rpc<T>(fn: string, args?: object): Promise<T> { const { data, error } = await auth().rpc(fn, args); if (error) throw new Error(error.message); return data as T; }
 export const loadAdmin = () => rpc<AdminData>("admin_data");
-export const setOrderStatus = (id: string, status: string) => rpc<boolean>("admin_order_status", { p_id: id, p_status: status });
+export const saveOrder = (id: string, status: string, tracking: string | null = null) => rpc<boolean>("admin_order", { p_id: id, p_status: status, p_tracking: tracking });
+export const saveSettings = (d: Shop) => rpc<Shop>("admin_settings", { p_data: d });
 export const setStopped = (id: string, stopped: boolean) => rpc<boolean>("admin_stop", { p_id: id, p_stopped: stopped });
 
 type Google = { accounts: { id: { initialize: (o: object) => void; renderButton: (el: HTMLElement, o: object) => void; disableAutoSelect: () => void } } };

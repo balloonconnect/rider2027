@@ -19,7 +19,7 @@ export type Rider = {
   planEnds: string; joined: string; stickerColour: "amber" | "navy"; words: string; stopped: boolean; stolen: boolean;
 };
 
-export type Order = { id: string; name: string; plate: string; address: string; items: string; total: number; status: string; at: string };
+export type Order = { id: string; kind: "plan" | "renew" | "stickers"; items: string; total: number; address: string; status: "To pay" | "Paid" | "Printing" | "Posted" | "Done" | "Cancelled"; payRef: string; tracking: string; at: string };
 
 export const SAMPLE_CODE = "7K4P2M";
 
@@ -28,11 +28,7 @@ export const PRIVACY: Privacy = {
   photo: true, social: true, mobile: true, email: false, fullName: true, area: false,
 };
 
-/** Prices are samples until the final price is decided. Change them only here. */
-export const PRICES = {
-  plan: { me: 199, two: 349, four: 599 }, renew: { me: 99, two: 179, four: 299 },
-  helmet: 49, bike: 49, car: 49, small: 79,
-};
+export type Shop = { open: boolean; business: string; upi: string; payee: string; whatsapp: string; email: string; prices: { plan: number; renew: number; helmet: number; bike: number; car: number; small: number } };
 
 export const SIZES = { helmet: "62 × 30 mm", bike: "42 × 60 mm", car: "86 × 42 mm", small: "25 mm" };
 

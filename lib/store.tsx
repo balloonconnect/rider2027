@@ -1,6 +1,6 @@
 "use client";
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
-import { SAMPLE_CODE, type Order, type Rider } from "./data";
+import { SAMPLE_CODE, type Order, type Rider, type Shop } from "./data";
 import { db, makeKey, type Mine } from "./db";
 
 /** Keeps a copy on this phone, so the app opens without internet, and saves every change to the database. */
@@ -12,8 +12,8 @@ function write(s: State) { try { localStorage.setItem(KEY, JSON.stringify(s)); r
 
 type Store = State & {
   ready: boolean; full: boolean; saving: boolean; sample: boolean; online: boolean;
-  setRider: (p: Partial<Rider>) => void; openSample: () => void; create: (r: Rider, order: { items: string; total: number }) => Promise<void>; openKey: (k: string) => Promise<boolean>;
-  sync: () => Promise<void>; newCode: () => Promise<void>; renew: () => Promise<void>; order: (items: string, total: number, address: string) => Promise<void>; clear: () => Promise<void>;
+  setRider: (p: Partial<Rider>) => void; openSample: () => void; create: (r: Rider, order: boolean) => Promise<boolean>; openKey: (k: string) => Promise<boolean>;
+  sync: () => Promise<void>; newCode: () => Promise<void>; order: (kind: Order["kind"], qty: Record<string, number>, address: string) => Promise<void>; payRef: (id: string, ref: string) => Promise<void>; refresh: () => Promise<void>; clear: () => Promise<void>;
 };
 const Ctx = createContext<Store | null>(null);
 
@@ -52,14 +52,24 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const value: Store = {
     ...s, ready, full, saving, setRider, sample: s.rider?.code === SAMPLE_CODE, online: !!s.key && !s.dirty,
     openSample: () => import("./data").then(({ SAMPLE }) => put({ ...EMPTY, rider: structuredClone(SAMPLE) })),
-    create: async (r, o) => { const key = makeKey(); let m = await db.save(key, r); take(key, m); try { m = await db.order(key, o.items, o.total, r.address); take(key, m); } catch { /* the rider is saved; the test order can be placed again */ } },
+    /** Saves the rider, then asks for the first-year order. True when the order was made too. */
+    create: async (r, o) => { const key = makeKey(); take(key, await db.save(key, r)); if (!o) return false; try { take(key, await db.order(key, "plan", {}, r.address)); return true; } catch { return false; } },
     openKey: async (k) => { const m = await db.mine(k); if (m) take(k, m); return !!m; },
     sync: async () => { const c = read(); if (c.rider && !c.key) put({ ...c, dirty: true }); await sync(); },
     newCode: async () => { const k = await settled(); take(k, await db.newCode(k)); },
-    renew: async () => { const k = await settled(); take(k, await db.renew(k)); },
-    order: async (items, total, address) => { const k = await settled(); take(k, await db.order(k, items, total, address)); },
+    order: async (kind, qty, address) => { const k = await settled(); take(k, await db.order(k, kind, qty, address)); },
+    payRef: async (id, ref) => { const k = await settled(); take(k, await db.payRef(k, id, ref)); },
+    refresh: async () => { const k = await settled(); const m = await db.mine(k); if (m) take(k, m); },
     clear: async () => { await busy.current; const c = read(); if (c.key) await db.remove(c.key); try { localStorage.removeItem(KEY); } catch { /* nothing to remove */ } setS(EMPTY); },
   };
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 export const useStore = () => { const c = useContext(Ctx); if (!c) throw new Error("StoreProvider is missing"); return c; };
+
+let shopCache: Shop | null = null;
+/** Prices, UPI ID and whether orders are open. null while loading, "failed" without internet. */
+export function useShop(): Shop | null | "failed" {
+  const [s, setS] = useState<Shop | null | "failed">(shopCache);
+  useEffect(() => { db.shop().then((x) => { shopCache = x; setS(x); }).catch(() => setS((o) => o || "failed")); }, []);
+  return s;
+}

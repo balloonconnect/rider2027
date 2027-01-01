@@ -31,8 +31,15 @@ npm run dev
 - To add an admin: `insert into ridesafe.admins (email) values ('name@gmail.com');`
 - The page uses Google's own button and sends the signed token to Supabase, so no client secret is needed. A new web address must be added to **Authorised JavaScript origins** in the Google client.
 
-## Before launch
+## Orders and payment
 
-- No payment or delivery. `renew_plan_test` renews for free and must be replaced.
-- Prices are samples, in `lib/data.ts`.
-- Check the first-aid text, legal text and Tamil wording.
+- The owner sets the UPI ID, WhatsApp number and prices in **Admin, Shop settings**, then opens orders. Orders are closed until then.
+- Customers pay by UPI and type the reference. The owner checks it in their bank app and marks the order Paid. That starts or extends the plan by one year. There is no automatic payment check.
+- Prices are worked out in the database, never on the phone.
+- **Print stickers** on an order makes an A4 sheet at real size.
+
+## Still to do
+
+- Move Supabase and Vercel to paid plans before selling.
+- Have the privacy policy, terms, first-aid tips and Tamil wording checked.
+- SMS sign-in, automatic payment checks, coupons, family plans and company orders are not built.

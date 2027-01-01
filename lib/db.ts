@@ -1,4 +1,4 @@
-import type { Order, PublicRider, Rider } from "./data";
+import type { Order, PublicRider, Rider, Shop } from "./data";
 /** Every call to the Supabase database goes through here. The publishable key is safe to show; the tables cannot be read with it. */
 const URL_ = process.env.NEXT_PUBLIC_SUPABASE_URL || ""; const KEY = process.env.NEXT_PUBLIC_SUPABASE_KEY || "";
 export type Mine = { rider: Rider; orders: Order[] };
@@ -11,8 +11,10 @@ export const db = {
   save: (key: string, rider: Rider) => call<Mine>("save_rider", { p_key: key, p_data: rider }),
   mine: (key: string) => call<Mine | null>("my_rider", { p_key: key }),
   newCode: (key: string) => call<Mine>("replace_code", { p_key: key }),
-  renew: (key: string) => call<Mine>("renew_plan_test", { p_key: key }),
-  order: (key: string, items: string, total: number, address: string) => call<Mine>("place_order", { p_key: key, p_items: items, p_total: total, p_address: address }),
+  shop: () => call<Shop>("shop", {}),
+  /** The database works out the price. */
+  order: (key: string, kind: Order["kind"], qty: Record<string, number>, address: string) => call<Mine>("place_order", { p_key: key, p_kind: kind, p_qty: qty, p_address: address }),
+  payRef: (key: string, id: string, ref: string) => call<Mine>("pay_ref", { p_key: key, p_id: id, p_ref: ref }),
   remove: (key: string) => call<boolean>("delete_rider", { p_key: key }),
   /** Only counts. Nobody waits for it. */
   counted: (code: string) => { fetch(`${URL_}/rest/v1/rpc/count_scan`, { method: "POST", headers: { apikey: KEY, "Content-Type": "application/json" }, body: JSON.stringify({ p_code: code }), keepalive: true }).catch(() => {}); },
