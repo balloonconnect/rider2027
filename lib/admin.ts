@@ -5,7 +5,7 @@ const URL_ = process.env.NEXT_PUBLIC_SUPABASE_URL || ""; const KEY = process.env
 let c: SupabaseClient | null = null;
 /** Only the admin signs in this way. Owners use their mobile number and PIN. */
 export const auth = () => (c ??= createClient(URL_, KEY, { auth: { flowType: "pkce", storageKey: "ridesafe-admin" } }));
-export type AdminRider = { id: string; code: string; name: string; mobile: string; plate: string; vehicle: string; area: string; address: string; kind: string; joined: string; ends: string; stopped: boolean; paused: boolean; pending: boolean; account: string | null; sellerId?: string | null; stolen: boolean; scans: number };
+export type AdminRider = { id: string; code: string; name: string; mobile: string; plate: string; vehicle: string; area: string; address: string; kind: string; joined: string; ends: string; stopped: boolean; paused: boolean; pending: boolean; account: string | null; planId?: string | null; sellerId?: string | null; stolen: boolean; scans: number };
 export type Lead = { id: string; name: string; mobile: string; plate: string; vehicle: string; step: string; status: "New" | "Contacted"; at: string };
 export type AdminOrder = Order & { riderId: string; qty: Record<string, number>; name: string; mobile: string; plate: string; code: string; words: string; colour: string; seller?: string | null; commission?: number | null };
 export type AdminData = { riders: AdminRider[]; rider_count: number; vehicle_count: number; orders: AdminOrder[]; scans: { at: string; name: string; plate: string; code: string }[]; leads: Lead[]; log: { at: string; who: string; what: string }[]; admins: string[]; settings: Shop };
@@ -16,7 +16,7 @@ export const saveSettings = (d: Shop) => rpc<Shop>("admin_settings", { p_data: d
 export const setStopped = (id: string, stopped: boolean) => rpc<boolean>("admin_stop", { p_id: id, p_stopped: stopped });
 export const adminRider = (id: string) => rpc<Rider>("admin_rider", { p_id: id });
 export const adminSaveRider = (id: string | null, d: Rider, ends: string, pin: string) => rpc<string>("admin_save_rider", { p_id: id, p_data: d, p_ends: ends, p_pin: pin });
-export const adminPlan = (id: string, on: boolean, ends: string) => rpc<boolean>("admin_plan", { p_id: id, p_on: on, p_ends: ends });
+export const adminPlan = (id: string, on: boolean, ends: string, plan: string | null) => rpc<boolean>("admin_plan_set", { p_id: id, p_on: on, p_ends: ends, p_plan: plan });
 export const adminPapers = () => rpc<import("./db").PaperAsk[]>("admin_papers");
 export const adminPaper = (id: string, docs: string[]) => rpc<boolean>("admin_paper", { p_id: id, p_docs: docs });
 export const adminAddVehicle = (id: string, d: Partial<Rider>) => rpc<string>("admin_add_vehicle", { p_id: id, p_data: d });

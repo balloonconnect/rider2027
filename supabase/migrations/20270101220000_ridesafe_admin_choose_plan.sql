@@ -1,0 +1,6 @@
+/* Admin can choose the plan of an owner, together with on or off and the end date. */
+create function public.admin_plan_set(p_id uuid, p_on boolean, p_ends text, p_plan uuid) returns boolean language plpgsql volatile security definer set search_path = '' as $$ declare n text; begin if not ridesafe.is_admin() then raise exception 'not_admin'; end if;
+  if not public.admin_plan(p_id, p_on, p_ends) then return false; end if; if p_plan is null then return true; end if; select name into n from ridesafe.plans where id = p_plan; if n is null then raise exception 'no_plan'; end if;
+  update ridesafe.riders set plan_id = p_plan where id = p_id and account is null and plan_id is distinct from p_plan; if found then perform ridesafe.same_dates(p_id); perform ridesafe.note('Changed plan to ' || n); end if; return true; end $$;
+revoke execute on function public.admin_plan_set(uuid,boolean,text,uuid) from public, anon; grant execute on function public.admin_plan_set(uuid,boolean,text,uuid) to authenticated;
+do $x$ declare s text := pg_get_functiondef('public.admin_data()'::regprocedure); begin if strpos(s, '''account'', r.account,') = 0 then raise exception 'not_found'; end if; execute replace(s, '''account'', r.account,', '''account'', r.account, ''planId'', r.plan_id,'); end $x$;

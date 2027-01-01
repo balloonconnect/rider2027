@@ -69,9 +69,9 @@ button{cursor:pointer;border:0;background:none}
 .field input,.field select,.field textarea{width:100%;min-height:52px;padding:12px 16px;border-radius:14px;border:1px solid var(--muted);background:var(--surface);font-size:16px;line-height:24px;font-weight:400}
 .field textarea{min-height:88px;resize:vertical}
 .field .err{color:var(--sos-text)}
-.toggle{flex:none;width:52px;height:32px;border-radius:99px;background:var(--muted);padding:4px;transition:background .15s}
-.toggle i{display:block;width:24px;height:24px;border-radius:50%;background:var(--surface);transition:transform .15s}
-.toggle[aria-checked=true]{background:var(--act)}.toggle[aria-checked=true] i{transform:translateX(20px);background:var(--on-act)}
+.toggle{flex:none;width:52px;height:32px;border-radius:99px;background:var(--surface);box-shadow:inset 0 0 0 2px var(--muted);padding:4px;transition:background .15s}
+.toggle i{display:block;width:24px;height:24px;border-radius:50%;background:var(--muted);transition:transform .15s}
+.toggle[aria-checked=true]{background:var(--act);box-shadow:none}.toggle[aria-checked=true] i{transform:translateX(20px);background:var(--on-act)}
 .choice{display:flex;align-items:center;gap:14px;width:100%;text-align:left;padding:14px 16px;border-radius:14px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--line)}
 .choice::before{content:"";flex:none;width:22px;height:22px;border-radius:50%;border:2px solid var(--muted);background:var(--surface)}
 .choice[aria-checked=true]{background:var(--act-soft);box-shadow:inset 0 0 0 2px var(--act)}.choice[aria-checked=true]::before{border:7px solid var(--act)}
