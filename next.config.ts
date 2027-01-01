@@ -1,0 +1,26 @@
+import type { NextConfig } from "next";
+
+const noIndex = { key: "X-Robots-Tag", value: "noindex, nofollow" };
+
+const config: NextConfig = {
+  // The sticker prints a short link such as /7K4P2M. It opens the emergency page.
+  async rewrites() {
+    return [{ source: "/:code([A-HJ-NP-Z2-9]{6})", destination: "/s/:code" }];
+  },
+  async headers() {
+    return [
+      {
+        source: "/:path*",
+        headers: [
+          { key: "Referrer-Policy", value: "no-referrer" },
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "X-Frame-Options", value: "DENY" },
+        ],
+      },
+      { source: "/s/:path*", headers: [noIndex] },
+      { source: "/app/:path*", headers: [noIndex] },
+      { source: "/admin/:path*", headers: [noIndex] },
+    ];
+  },
+};
+export default config;
