@@ -1,7 +1,7 @@
 "use client";
 import { MessageCircle, RefreshCw } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Biker } from "@/components/Gate";
 import { Chip, Field } from "@/components/ui";
 import type { Order } from "@/lib/data";
@@ -24,6 +24,9 @@ function Pay({ o }: { o: Order }) {
 export default function Page() {
   const { orders, refresh } = useStore(); const [fresh, setFresh] = useState(false); const [busy, setBusy] = useState(false);
   useEffect(() => { setFresh(new URLSearchParams(location.search).has("new")); }, []);
+  // While a payment is being checked, look again by itself so the message goes as soon as it is accepted.
+  const waiting = orders.some((o) => o.status === "To pay" && o.payRef); const look = useRef(refresh); useEffect(() => { look.current = refresh; });
+  useEffect(() => { if (!waiting) return; const go = () => { if (document.visibilityState === "visible") look.current().catch(() => {}); }; const i = setInterval(go, 20000); document.addEventListener("visibilitychange", go); return () => { clearInterval(i); document.removeEventListener("visibilitychange", go); }; }, [waiting]);
   const again = async () => { setBusy(true); try { await refresh(); } catch { /* the saved copy stays on screen */ } setBusy(false); };
   return <Biker title="My orders" back="/owner" end={<button className="iconbtn" aria-label="Refresh" disabled={busy} onClick={again}><RefreshCw size={22} aria-hidden /></button>}>{() => <>
     {fresh && <div className="panel good"><p><b>Your details are saved.</b><br />Your page turns on within 12 hours after we confirm your order.</p></div>}
