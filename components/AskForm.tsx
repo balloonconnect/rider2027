@@ -7,6 +7,7 @@ import { db } from "@/lib/db";
 import { sessionId, solve } from "@/lib/guard";
 import type { makeT } from "@/lib/i18n";
 import { mobile10 } from "@/lib/util";
+import Selfie from "./Selfie";
 import { Choice, Field, Row, Top } from "./ui";
 type T = ReturnType<typeof makeT>;
 export const REASONS = [["r1", "Accident"], ["r2", "Medical emergency"], ["r3", "Vehicle problem"], ["r4", "Found the vehicle"], ["r5", "Other"]] as const;
@@ -14,18 +15,18 @@ type Place = { lat: string; lng: string; acc: number } | null;
 export type Asked = { token: string; phones: number; contacts: Contact[] };
 /** Name, mobile and reason before the family is contacted. No OTP. Location is added by itself when the phone allows it. */
 export function AskForm({ code, sample, place, state, locate, stop, onBack, onDone, t }: { code: string; sample: boolean; place: Place; state: string; locate: () => void; stop: () => void; onBack: () => void; onDone: (a: Asked) => void; t: T }) {
-  const [name, setName] = useState(""); const [m, setM] = useState(""); const [why, setWhy] = useState(0); const [msg, setMsg] = useState(""); const [ok, setOk] = useState(false); const [trap, setTrap] = useState(""); const [err, setErr] = useState<Record<string, string>>({}); const [busy, setBusy] = useState(false);
+  const [name, setName] = useState(""); const [m, setM] = useState(""); const [why, setWhy] = useState(0); const [msg, setMsg] = useState(""); const [ok, setOk] = useState(false); const [photo, setPhoto] = useState(""); const [skip, setSkip] = useState(false); const [trap, setTrap] = useState(""); const [err, setErr] = useState<Record<string, string>>({}); const [busy, setBusy] = useState(false);
   const [robot, setRobot] = useState<"" | "busy" | "ok" | "fail">(""); const answer = useRef({ check: "", answer: "", at: 0 });
   // The phone asks for permission when the form opens. Saying no never stops the request.
   const here = useRef({ place, state }); useEffect(() => { here.current = { place, state }; }, [place, state]); useEffect(() => { if (!sample) locate(); }, [sample, locate]);
   const check = async () => { if (robot === "busy") return; setRobot("busy"); setErr((e) => ({ ...e, robot: "" })); try { const c = await db.newCheck(); if ("error" in c) throw new Error("busy"); answer.current = { check: c.id, answer: await solve(c), at: Date.now() }; setRobot("ok"); } catch { setRobot("fail"); } };
   const send = async (e: React.FormEvent) => {
-    e.preventDefault(); const n = mobile10(m); const x: Record<string, string> = {}; if (name.trim().length < 2) x.name = t("aName"); if (!n) x.m = t("aMobile"); if (!ok) x.ok = t("aConsent"); if (robot !== "ok") x.robot = t("aRobot"); setErr(x);
+    e.preventDefault(); const n = mobile10(m); const x: Record<string, string> = {}; if (name.trim().length < 2) x.name = t("aName"); if (!n) x.m = t("aMobile"); if (!photo && !skip) x.photo = t("sfNeed"); if (!ok) x.ok = t("aConsent"); if (robot !== "ok") x.robot = t("aRobot"); setErr(x);
     if (Object.keys(x).length) { setTimeout(() => document.querySelector<HTMLElement>("[aria-invalid=true]")?.focus(), 0); return; }
     setBusy(true); if (sample) { stop(); return onDone({ token: "", phones: 2, contacts: [] }); }
     for (let i = 0; i < 20 && !here.current.place && here.current.state === "busy"; i++) await new Promise((r) => setTimeout(r, 200));
     const at = here.current.place;
-    const body = { name: name.trim(), mobile: n, reason: REASONS[why][1], message: msg.trim(), ok: true, okLocation: !!at, ...(at ? { lat: at.lat, lng: at.lng, acc: String(at.acc) } : {}), website: trap };
+    const body = { name: name.trim(), mobile: n, reason: REASONS[why][1], message: msg.trim(), ok: true, okLocation: !!at, ...(at ? { lat: at.lat, lng: at.lng, acc: String(at.acc) } : {}), website: trap, ...(photo ? { selfie: photo } : {}) };
     try {
       let a = await db.askContact(code, sessionId(), { ...body, ...answer.current });
       // The check may be too old if the form stayed open. Solve a new one without asking again.
@@ -39,10 +40,12 @@ export function AskForm({ code, sample, place, state, locate, stop, onBack, onDo
     <p className="muted">{t("askD")}</p><form className="stack" style={{ gap: 24 }} onSubmit={send} noValidate>
       <div className="stack wide"><Field label={t("aNameL")} value={name} onChange={(v) => { setName(v); setErr((x) => ({ ...x, name: "" })); }} error={err.name} autoComplete="name" max={60} /><Field label={t("aMobileL")} value={m} onChange={(v) => { setM(v); setErr((x) => ({ ...x, m: "" })); }} error={err.m} inputMode="tel" autoComplete="tel" max={16} hint={t("noOtp")} /></div>
       <div className="stack" role="radiogroup" aria-label={t("aWhy")} style={{ gap: 8 }}><h2>{t("aWhy")}</h2>{REASONS.map(([k], i) => <Choice key={k} on={i === why} title={t(k)} onClick={() => setWhy(i)} />)}</div>
+      <Selfie photo={photo} setPhoto={(p) => { setPhoto(p); setErr((x) => ({ ...x, photo: "" })); }} skip={skip} setSkip={(s) => { setSkip(s); setErr((x) => ({ ...x, photo: "" })); }} sample={sample} error={err.photo} t={t} />
       <Field label={t("noteMore")} value={msg} onChange={setMsg} area max={300} />
       <input className="trap" tabIndex={-1} aria-hidden autoComplete="off" name="website" value={trap} onChange={(e) => setTrap(e.target.value)} />
       <div className="stack" style={{ gap: 8 }}><label className="tick"><input type="checkbox" checked={ok} aria-invalid={!!err.ok} onChange={(e) => { setOk(e.target.checked); setErr((x) => ({ ...x, ok: "" })); }} /><span>{t("aAgree")} <Link href="/privacy" style={{ textDecoration: "underline" }}>{t("aPriv")}</Link></span></label><E k="ok" /></div>
       <div className="stack" style={{ gap: 8 }}><label className="tick box"><input type="checkbox" checked={robot === "ok"} disabled={robot === "busy"} aria-invalid={!!err.robot} onChange={() => robot !== "ok" && check()} /><span>{robot === "busy" ? t("aChecking") : robot === "fail" ? t("aAgain") : t("aHuman")}</span>{robot === "ok" && <BadgeCheck color="var(--good-text)" aria-hidden />}</label><E k="robot" /></div>
+      <p className="small muted">{t("aWarn")}</p>
       {err.all && <p className="panel sos" role="alert">{err.all}</p>}<button className="btn" disabled={busy}>{busy ? t("aSending") : t("aSend")}</button></form></main></>;
 }
 /** After sending: who was told, the numbers that are open now, and a way to take the details back. */
