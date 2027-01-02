@@ -37,6 +37,8 @@ export type Order = { id: string; kind: "plan" | "renew" | "stickers" | "vehicle
 
 export const SAMPLE_CODE = "7K4P2M";
 /** Every sticker carries the same QR. It opens the scan page, where a helper types the number plate. */
+/** Shown on every sticker. */
+export const INSTAGRAM = "aipattaraiqr";
 export const commonQR = (host: string) => `HTTPS://${host.toUpperCase()}/SCAN`;
 
 export const PRIVACY: Privacy = {
@@ -60,7 +62,7 @@ export const FEATURES: [string, string][] = [
   ["Many vehicles, one login", "Helpers can choose between your vehicles"],
   ["Bike service reminder", "Also insurance and pollution dates"],
   ["Stop a lost sticker", "In one tap"],
-  ["Your own sticker design", "Colour and words"],
+  ["Your sticker", "Words in English or Tamil"],
 ];
 
 export const COLOURS: { name: string; hex: string; theme: Theme }[] = [
@@ -112,7 +114,7 @@ export const SAMPLE: Rider = {
   privacy: { ...PRIVACY }, hasPin: true, policeCode: "482913", docViews: [],
   docs: { licence: { link: "https://drive.google.com/", qr: false, police: true }, rc: { link: "https://drive.google.com/", qr: false, police: true }, insurance: { link: "https://drive.google.com/", qr: true, police: true } },
   service: { km: "13240", date: "2027-04-12", history: [{ date: "2026-10-12", work: ["Oil change", "Chain"], place: "", amount: "2450" }] },
-  planEnds: "2027-11-27", joined: "2026-11-28", stickerColour: "amber", words: "Rider hurt?", stopped: false, stolen: false,
+  planEnds: "2027-11-27", joined: "2026-11-28", stickerColour: "amber", words: "Need help?", stopped: false, stolen: false,
 };
 
 export const BLANK: Rider = {
@@ -120,7 +122,7 @@ export const BLANK: Rider = {
   plate: "", kind: "bike", brand: "", model: "", colour: "", theme: "RideSafe", insurer: "", insuranceEnds: "", pollutionEnds: "",
   contacts: [{ name: "", relation: "", mobile: "" }], blood: "", allergies: "", medicines: "", conditions: "", health: null,
   privacy: { ...PRIVACY }, docs: {}, service: { km: "", date: "", history: [] },
-  planEnds: "", joined: "", stickerColour: "amber", words: "Rider hurt?", stopped: false, stolen: false,
+  planEnds: "", joined: "", stickerColour: "amber", words: "Need help?", stopped: false, stolen: false,
 };
 
 /** True when the plan has ended, or admin turned it off. */

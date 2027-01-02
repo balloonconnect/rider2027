@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import "@fontsource/anek-latin/400.css"; import "@fontsource/anek-latin/500.css"; import "@fontsource/anek-latin/600.css"; import "@fontsource/anek-latin/700.css"; import "@fontsource/anek-latin/800.css";
-import "@fontsource/anek-tamil/400.css"; import "@fontsource/anek-tamil/600.css"; import "@fontsource/anek-tamil/700.css";
+import "@fontsource/anek-tamil/400.css"; import "@fontsource/anek-tamil/600.css"; import "@fontsource/anek-tamil/700.css"; import "@fontsource/anek-tamil/800.css";
 import "./globals.css";
 import Translate from "@/components/Translate";
 import { StoreProvider } from "@/lib/store";

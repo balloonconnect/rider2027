@@ -7,8 +7,9 @@ import { AboutForm, checkAbout, checkContacts, checkMedical, checkPapers, checkP
 import PlanPick from "@/components/PlanPick";
 import { EXTRA, VehicleAdd } from "@/components/Vehicles";
 import { useOffer } from "@/components/useOffer";
-import { Field, Phone, Pin, Plate, Row, Sticker, Top } from "@/components/ui";
-import { BLANK, SAMPLE_CODE, type Rider } from "@/lib/data";
+import { Field, Phone, Pin, Plate, Row, Top } from "@/components/ui";
+import { isTamil, Sticker } from "@/components/RealSticker";
+import { BLANK, type Rider } from "@/lib/data";
 import { db } from "@/lib/db";
 import { lasts, stickersIn } from "@/lib/offers";
 import { readRef } from "@/lib/sales";
@@ -52,6 +53,6 @@ export default function Buy() {
         <div className="panel act"><p>Anyone who scans your sticker and types your number plate sees what is turned on under Privacy. That includes family names, medical details and your mobile number. You can change or delete them at any time. See our <Link href="/privacy" style={{ textDecoration: "underline" }}>privacy policy</Link> and <Link href="/terms" style={{ textDecoration: "underline" }}>terms</Link>.</p></div></>}
       {fail && <p className="panel sos" role="alert">{fail}</p>}
       <div className="foot"><button className="btn" onClick={next} disabled={busy}>{busy ? "Saving..." : i === 6 ? (selling ? total ? `Agree and pay ${rupees(total)}` : "Agree and start free" : "Agree and finish") : i === 4 || i === 5 ? "Save and continue" : "Continue"}</button></div></div>
-    <aside className="summary stack wide"><h2>Your RideSafe</h2><Sticker words={r.words} url={`https://ridesafe.com/${SAMPLE_CODE}`} link="Call 112 and family" /><div className="card">{selling && P && <Row title={P.name} note={`${lasts(P.months)}, free delivery`} end={<span className="title">{money(offer.total)}</span>} />}{selling && cars.length > 0 && <Row title={`${cars.length} extra vehicle${cars.length > 1 ? "s" : ""}`} note={cars.map((v) => v.plate).join(", ")} end={<span className="title">{rupees(cars.length * each)}</span>} />}{P && <Row icon={Check} title={stickersIn(P, r.kind) || "Every feature"} />}<Row icon={Check} title="Emergency page with Call 112" /><Row icon={Check} title="Every feature" />{selling && <Row icon={Check} title={total ? "Access within 12 hours of payment" : "Access within 12 hours"} />}</div>{info?.whatsapp && <a className="btn quiet" href={wa(info.whatsapp, "I need help buying RideSafe stickers.")} target="_blank" rel="noopener noreferrer"><MessageCircle size={20} aria-hidden /> Need help?</a>}</aside>
+    <aside className="summary stack wide"><h2>Your RideSafe</h2><Sticker kind={r.kind === "car" ? "car" : "helmet"} tamil={isTamil(r.words)} /><div className="card">{selling && P && <Row title={P.name} note={`${lasts(P.months)}, free delivery`} end={<span className="title">{money(offer.total)}</span>} />}{selling && cars.length > 0 && <Row title={`${cars.length} extra vehicle${cars.length > 1 ? "s" : ""}`} note={cars.map((v) => v.plate).join(", ")} end={<span className="title">{rupees(cars.length * each)}</span>} />}{P && <Row icon={Check} title={stickersIn(P, r.kind) || "Every feature"} />}<Row icon={Check} title="Emergency page with Call 112" /><Row icon={Check} title="Every feature" />{selling && <Row icon={Check} title={total ? "Access within 12 hours of payment" : "Access within 12 hours"} />}</div>{info?.whatsapp && <a className="btn quiet" href={wa(info.whatsapp, "I need help buying RideSafe stickers.")} target="_blank" rel="noopener noreferrer"><MessageCircle size={20} aria-hidden /> Need help?</a>}</aside>
   </main></Phone>;
 }

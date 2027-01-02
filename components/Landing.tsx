@@ -1,10 +1,10 @@
 "use client";
 import Image from "next/image";
 import { useState, type ReactNode } from "react";
-import { Ambulance, Bell, Bike, Calendar, Camera, CarFront, CircleParking, FileText, Fingerprint, HeartPulse, History, Languages, MapPin, MoveHorizontal, Palette, Pause, Phone, Play, QrCode, ScanFace, Send, Share2, Shield, ShieldCheck, SlidersHorizontal, UserLock, Users, Wrench, type LucideIcon } from "lucide-react";
+import { Ambulance, Bell, Bike, Calendar, Camera, CarFront, CircleParking, FileText, Fingerprint, HeartPulse, History, Languages, MapPin, MoveHorizontal, Pause, Phone, Play, QrCode, ScanFace, Send, Share2, Shield, ShieldCheck, SlidersHorizontal, UserLock, Users, Wrench, type LucideIcon } from "lucide-react";
 export type Group = [string, string, [string, string][]];
 /** One icon for each feature, in the same order as the lists on the home page. */
-const ICONS: LucideIcon[][] = [[Phone, Users, MapPin, Camera, HeartPulse, Ambulance, Share2, Languages], [SlidersHorizontal, ScanFace, History, Fingerprint, Shield, ShieldCheck, UserLock], [FileText, Send, CarFront, Shield, Wrench, Calendar], [CircleParking, Bell, Palette, Bike]];
+const ICONS: LucideIcon[][] = [[Phone, Users, MapPin, Camera, HeartPulse, Ambulance, Share2, Languages], [SlidersHorizontal, ScanFace, History, Fingerprint, Shield, ShieldCheck, UserLock], [FileText, Send, CarFront, Shield, Wrench, Calendar], [CircleParking, Bell, QrCode, Bike]];
 export function Features({ groups }: { groups: Group[] }) {
   const [on, setOn] = useState(0); const all = on === groups.length; const count = groups.reduce((n, g) => n + g[2].length, 0);
   return <div className="ln-feat"><div className="ln-tabs" role="group" aria-label="Features">{[...groups.map((g) => [g[0], g[2].length] as const), ["All", count] as const].map(([t, n], i) => <button key={t} type="button" aria-pressed={on === i} onClick={() => setOn(i)}><span>{t}</span><small>{n}</small></button>)}</div>

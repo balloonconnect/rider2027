@@ -24,7 +24,7 @@ export function checkContacts(r: Rider): Errors {
 export const checkVehicle = (r: Rider): Errors => { const e: Errors = {}; if (!r.brand.trim()) e.brand = "Choose a brand."; if (!r.model.trim()) e.model = "Choose a model."; if (!r.colour) e.colour = "Choose a colour."; if (r.bought && (r.bought > today() || r.bought < "1950-01-01")) e.bought = "Check this date. It cannot be in the future."; return e; };
 
 export function PlateForm({ r, set, e }: P) {
-  return <div className="stack"><div className="grid2">{(["bike", "car"] as const).map((k) => <button type="button" key={k} className="pick" aria-pressed={r.kind === k} onClick={() => r.kind !== k && set({ kind: k, brand: "", model: "", colour: "", theme: "RideSafe", words: k === "car" ? "In your way?" : "Rider hurt?" })}>{k === "bike" ? "Bike or scooter" : "Car"}</button>)}</div>
+  return <div className="stack"><div className="grid2">{(["bike", "car"] as const).map((k) => <button type="button" key={k} className="pick" aria-pressed={r.kind === k} onClick={() => r.kind !== k && set({ kind: k, brand: "", model: "", colour: "", theme: "RideSafe" })}>{k === "bike" ? "Bike or scooter" : "Car"}</button>)}</div>
     <label className="field"><span>Number plate</span><span className="plate big"><i aria-hidden>IND</i><input value={r.plate} onChange={(x) => set({ plate: x.target.value })} placeholder="TN 38 AB 1234" maxLength={14} autoCapitalize="characters" aria-invalid={!!e.plate} /></span>{e.plate && <span className="err">{e.plate}</span>}</label></div>;
 }
 /** part: "basic" asks only name and mobile, "extra" asks the rest. */

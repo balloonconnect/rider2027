@@ -43,16 +43,13 @@ export function Avatar({ src, name, size = 72 }: { src?: string; name: string; s
   // eslint-disable-next-line @next/next/no-img-element
   return src ? <img className="avatar" src={src} alt={"Photo of " + name} style={st} /> : <span className="avatar" style={st} aria-hidden>{name.trim().slice(0, 1).toUpperCase() || "?"}</span>;
 }
-export function QR({ value }: { value: string }) {
+export function QR({ value, ink = "#12183A", paper = "#fff" }: { value: string; ink?: string; paper?: string }) {
   const svg = useMemo(() => {
     const q = QRCode.create(value, { errorCorrectionLevel: value.length > 120 ? "L" : "Q" }); const n = q.modules.size; let d = "";
     for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (q.modules.get(y, x)) d += `M${x + 2} ${y + 2}h1v1h-1z`;
     return { n: n + 4, d };
   }, [value]);
-  return <svg viewBox={`0 0 ${svg.n} ${svg.n}`} role="img" aria-label="QR code" shapeRendering="crispEdges"><rect width={svg.n} height={svg.n} fill="#fff" /><path d={svg.d} fill="#12183A" /></svg>;
-}
-export function Sticker({ words, url, link, colour = "amber" }: { words: string; url: string; link: string; colour?: "amber" | "navy" }) {
-  return (<div className={"sticker " + colour}><div className="code"><QR value={url} /></div><div className="words"><div><div className="q">{words}</div><div className="a">Scan me</div></div><div className="pill">{link}</div></div></div>);
+  return <svg viewBox={`0 0 ${svg.n} ${svg.n}`} role="img" aria-label="QR code" shapeRendering="crispEdges"><rect width={svg.n} height={svg.n} fill={paper} /><path d={svg.d} fill={ink} /></svg>;
 }
 export function Nav() {
   const p = usePathname();
@@ -68,9 +65,4 @@ export function SideNav({ name }: { name: string }) {
   const p = usePathname();
   const items: [string, string, LucideIcon][] = [["/owner", "Home", House], ["/owner/sticker", "My sticker", QrCode], ["/owner/documents", "Documents", FileText], ["/owner/privacy", "Privacy", Eye], ["/owner/vehicles", "My vehicles", Bike], ["/owner/requests", "Contact requests", Siren], ["/owner/papers", "Paper requests", FileCheck], ["/owner/service", "Service", Wrench], ["/owner/ride", "Ride message", MapPin], ["/owner/orders", "My orders", Package], ["/owner/shop", "Order stickers", ShoppingBag], ["/owner/account", "Account", CircleUserRound]];
   return <nav className="side owner-side noprint" aria-label="Main menu"><Link href="/" className="title brand"><Logo on="dark" width={184} /></Link>{items.map(([h, l, I]) => <Link key={h} href={h} aria-current={p === h ? "page" : undefined}><I size={20} aria-hidden />{l}</Link>)}<span style={{ flex: 1 }} /><span className="small" style={{ padding: "8px 14px" }}>{name}</span></nav>;
-}
-/** Real-size sticker, in millimetres. */
-export function RealSticker({ kind, url, link, words, navy }: { kind: string; url: string; link: string; words: string; navy?: boolean }) {
-  const ta = /[\u0B80-\u0BFF]/.test(words);
-  return <div className={`st st-${kind} ${navy ? "navy" : ""} ${ta ? "ta" : ""}`}><div className="sq"><QR value={url} /></div>{kind !== "small" && <div className="sw"><b>{words}</b><strong>{ta ? "ஸ்கேன் செய்க" : "Scan me"}</strong><span>{link}</span></div>}</div>;
 }
