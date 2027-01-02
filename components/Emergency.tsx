@@ -43,13 +43,6 @@ export default function Emergency({ code, direct = false }: { code: string; dire
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, code, tries, open]);
   useEffect(() => { window.scrollTo(0, 0); }, [view, open]);
-  // The owner can accept or decline while the helper is here. Declining hides the numbers again.
-  const [answer, setAnswer] = useState<"" | "Accepted" | "Declined">(""); const token = asked?.token;
-  useEffect(() => {
-    setAnswer(""); if (!token) return; let on = true;
-    const look = () => { if (document.visibilityState === "visible") db.askStatus(token).then((x) => { if (!on || !x) return; setAnswer(x.answer); if (x.answer === "Declined") setR((o) => o && { ...o, contacts: o.contacts.map((c) => ({ ...c, mobile: "" })) }); else if (x.contacts.length) setR((o) => o && { ...o, contacts: x.contacts }); }).catch(() => {}); };
-    look(); const i = setInterval(look, 10000); return () => { on = false; clearInterval(i); };
-  }, [token]);
 
   // Reads the GPS of the phone that is open now, and keeps improving it until the helper leaves this screen.
   const locate = useCallback(() => {
@@ -82,7 +75,7 @@ export default function Emergency({ code, direct = false }: { code: string; dire
   const Tel = ({ num, cls, children, what, onGo }: { num: string; cls: string; children: React.ReactNode; what: string; onGo?: () => void }) =>
     <a className={cls} href={isSample ? "#" : "tel:" + num} onClick={(e) => { guard(what)(e); onGo?.(); }}>{children}</a>;
   const locText = `${r.first} may be hurt. I scanned the RideSafe sticker on ${r.plate}.` + (place ? ` We are here: ${place.url} (within ${place.acc} metres)` : " Please call me.");
-  const askBtn = (cls = "btn") => <button type="button" className={cls} onClick={() => { stop.current(); setPlace(null); setLocState("idle"); setView(asked ? "asked" : "ask"); }}><Users size={22} aria-hidden /> {asked ? (answer === "Declined" ? t("askNo") : t("askSent")) : t("askB")}</button>;
+  const askBtn = (cls = "btn") => <button type="button" className={cls} onClick={() => { stop.current(); setPlace(null); setLocState("idle"); setView(asked ? "asked" : "ask"); }}><Users size={22} aria-hidden /> {asked ? t("askSent") : t("askB")}</button>;
   const rows = <div className="card">{r.contacts.map((c, i) => free && c.mobile ? <ContactRow key={i} c={c} call={t("call")} Tel={Tel} /> : <Row key={i} title={c.name.split(" ")[0]} note={c.relation} end={<Lock size={18} color="var(--muted)" aria-label={t("hiddenNo")} />} />)}</div>;
   const kin = <>{rows}{!free && askBtn("btn quiet")}</>;
   const help = () => { setView("help"); locate(); };
@@ -93,7 +86,7 @@ export default function Emergency({ code, direct = false }: { code: string; dire
   const nearby = <section className="stack"><div><h2>{t("near")}</h2><p className="small muted">{t("nearD")}</p></div><div className="near">{([[Hospital, "hospital", "hospital"], [Siren, "station", "police station"], [Fuel, "fuel", "petrol pump"], [Wrench, "repair", "vehicle repair shop"]] as const).map(([I, k, q]) => <a key={k} className="pick" href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q + " near me")}`} target="_blank" rel="noopener noreferrer"><I size={22} aria-hidden color="var(--act)" /> {t(k)}</a>)}</div></section>;
   const numbers = <section className="stack"><h2>{t("numbers")}</h2><div className="card">{([["108", "n108", "n108d"], ["1033", "n1033", "n1033d"]] as const).map(([num, a, b]) => <div className="row" key={num}><span className="t"><span className="strong">{t(a)}</span><span className="small muted">{t(b)}</span></span><Tel num={num} cls="callbtn" what={"call " + num}><PhoneIcon size={20} aria-hidden /> {num}</Tel></div>)}</div></section>;
   if (view === "ask") return wrap(<AskForm code={code} sample={isSample} place={place} state={locState} locate={locate} stop={() => { stop.current(); setPlace(null); setLocState("idle"); }} onBack={() => setView("main")} onDone={(a) => { setAsked(a); if (a.contacts.length) setR({ ...r, contacts: a.contacts }); setView("asked"); }} t={t} />);
-  if (view === "asked" && asked) return wrap(<AskDone a={asked} answer={answer} contacts={people} sample={isSample} call={(c) => <ContactRow c={c} call={t("call")} Tel={Tel} />} onHelp={help} onBack={() => setView("main")} onGone={() => { setAsked(null); setR({ ...r, contacts: r.contacts.map((c) => ({ ...c, mobile: "" })) }); }} t={t} />);
+  if (view === "asked" && asked) return wrap(<AskDone a={asked} contacts={people} sample={isSample} call={(c) => <ContactRow c={c} call={t("call")} Tel={Tel} />} onHelp={help} onBack={() => setView("main")} onGone={() => { setAsked(null); setR({ ...r, contacts: r.contacts.map((c) => ({ ...c, mobile: "" })) }); }} t={t} />);
   if (view === "message") return wrap(<Message r={r} onBack={() => { stop.current(); setPlace(null); setLocState("idle"); setView("main"); }} guard={guard} place={place} state={locState} locate={locate} sample={isSample} t={t} />);
   if (view === "docs") return wrap(<AskPapers r={r} sample={isSample} onBack={() => setView("main")} t={t} />);
   if (view === "police") return wrap(<Police r={r} sample={isSample} onBack={() => setView("main")} ask={() => setView("docs")} t={t} family={first && kin} />);

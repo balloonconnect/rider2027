@@ -5,6 +5,8 @@ import type { Contact, DocKind, VehicleInfo, Order, PublicRider, Rider, Shop } f
 const URL_ = process.env.NEXT_PUBLIC_SUPABASE_URL || ""; const KEY = process.env.NEXT_PUBLIC_SUPABASE_KEY || "";
 export type Ask = { id: string; plate?: string; name: string; mobile: string; reason: string; message: string; lat: number | null; lng: number | null; acc: number | null; device?: string; ip?: string | null; session?: string; same?: number; opens?: number; consent?: { location: boolean; withdrawn?: string }; status: "New" | "Seen" | "Done" | "Withdrawn"; auto?: boolean; selfie?: boolean; answer?: "" | "Accepted" | "Declined"; by?: string; answeredAt?: string | null; told: number; at: string };
 /** Kept for a year, for a police complaint. */
+/** One IP address: each time it opened a page or asked for the family. */
+export type Hist = { ip: string; opens: number; asks: number; browsers: number; vehicles: number; first: string; last: string; times: { at: string; plate: string; device: string; browser: string; reason: string; who: string }[] };
 export type Report = { no: string; note: string; records: Ask[]; hash: string; at: string; owner: string; mobile: string; plate: string; vehicle: string; qr: string };
 export type MyAsks = { requests: Ask[]; reports: Report[]; phones: number; family: string[] };
 /** Someone asked to see the papers of one vehicle. */
@@ -51,11 +53,11 @@ export const db = {
   myPaper: (key: string, id: string, docs: DocKind[]) => call<PaperAsk[]>("my_paper", { p_key: key, p_id: id, p_docs: docs }),
   newCheck: () => call<Check | { error: "busy" }>("new_check", {}),
   askContact: (code: string, sid: string, d: object) => call<{ token: string; phones: number; contacts: Contact[] } | { error: "blocked" | "busy" | "off" | "check" | "consent" | "details" }>("ask_contact", { p_code: code, p_sid: sid, p_data: d }),
-  askStatus: (token: string) => call<{ told: number; status: string; answer: "" | "Accepted" | "Declined"; contacts: Contact[] } | null>("ask_status", { p_token: token }),
+  askStatus: (token: string) => call<{ told: number; status: string } | null>("ask_status", { p_token: token }),
   askWithdraw: (token: string) => call<boolean>("ask_withdraw", { p_token: token }),
   myAsks: (key: string) => call<MyAsks>("my_requests", { p_key: key }),
   seen: (key: string) => call<MyAsks>("my_request", { p_key: key, p_id: null, p_do: "Seen" }),
-  answerAsk: (key: string, id: string, ok: boolean) => call<MyAsks>("my_request", { p_key: key, p_id: id, p_do: ok ? "Accept" : "Decline" }),
+  myHistory: (key: string) => call<Hist[]>("my_history", { p_key: key }),
   mySelfie: (key: string, id: string) => call<string | null>("my_selfie", { p_key: key, p_id: id }),
   report: (key: string, ids: string[], note: string) => call<MyAsks>("my_report", { p_key: key, p_ids: ids, p_note: note }),
   savePush: (key: string, s: PushSubscriptionJSON) => call<boolean>("save_push", { p_key: key, p_sub: s }),

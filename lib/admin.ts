@@ -1,4 +1,5 @@
 import type { Catalog, Order, Rider, Shop } from "./data";
+import type { Hist } from "./db";
 import type { Offer } from "./offers";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 const URL_ = process.env.NEXT_PUBLIC_SUPABASE_URL || ""; const KEY = process.env.NEXT_PUBLIC_SUPABASE_KEY || "";
@@ -26,7 +27,7 @@ type Seen = { sid: string; ip: string | null; device: string | null; at: string 
 export type Safety = { reports: import("./db").Report[]; requests: (Seen & { id: string; owner: string; plate: string; qr: string; name: string; mobile: string; reason: string; message: string; lat: number | null; lng: number | null; acc: number | null; consent: { location: boolean; withdrawn?: string }; status: string; auto?: boolean; selfie?: boolean; answer?: "" | "Accepted" | "Declined"; by?: string; answeredAt?: string | null; told: number })[]; visits: (Seen & { plate: string; qr: string })[]; alerts: { id: number; kind: string; plate: string | null; sid: string | null; ip: string | null; detail: string; open: boolean; at: string }[]; blocks: { id: number; key: string; plate: string | null; until: string; why: string }[] };
 export const adminSafety = () => rpc<Safety>("admin_safety");
 export const adminSelfie = (id: string) => rpc<string | null>("admin_selfie", { p_id: id });
-export const adminRequest = (id: string, ok: boolean) => rpc<boolean>("admin_request", { p_id: id, p_ok: ok });
+export const adminHistory = () => rpc<Hist[]>("admin_history");
 export const adminGuard = (what: string, id: string, days = 0) => rpc<boolean>("admin_guard", { p_do: what, p_id: id, p_days: days });
 export type OfferRow = Offer & { id: string; code: string; starts: string; most: number | null; on: boolean; used: number };
 export type Entry = { id: string; kind: "income" | "expense"; amount: number; category: string; note: string; date: string; order: string | null; payout?: boolean; gone: boolean };

@@ -1,8 +1,9 @@
 "use client";
-import { Check, MapPin, Phone as PhoneIcon, X } from "lucide-react";
-import { useState } from "react";
-import type { Ask } from "@/lib/db";
+import { MapPin, Phone as PhoneIcon } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import type { Ask, Hist } from "@/lib/db";
 import { showMobile, wa } from "@/lib/util";
+import { Times, times } from "./History";
 import { Chip } from "./ui";
 export const when = (iso: string) => new Date(iso).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
 /** The exact time on our server, to the second. Internet companies need it to trace an IP address. */
@@ -10,27 +11,22 @@ export const stamp = (iso: string) => { const d = new Date(iso); const f = (z: s
 type At = { lat: number | null; lng: number | null; acc?: number | null };
 export const mapUrl = (a: At) => a.lat == null ? "" : `https://www.google.com/maps/search/?api=1&query=${a.lat},${a.lng}`;
 export const gps = (a: At) => a.lat == null ? "Not shared" : `${a.lat}, ${a.lng}${a.acc ? ` (within ${a.acc} m)` : ""}`;
-type Answered = { auto?: boolean; answer?: string; by?: string; answeredAt?: string | null };
-/** Accept or decline one request. The answer can be changed later. */
-export function Answer({ a, send }: { a: Answered; send: (ok: boolean) => Promise<void> }) {
-  const [busy, setBusy] = useState(false); const [err, setErr] = useState("");
-  const go = async (ok: boolean) => { setBusy(true); setErr(""); try { await send(ok); } catch (e) { setErr(String(e).includes("owner_declined") ? "The owner declined this, so only the owner can accept it." : "Not saved. Check your internet and try again."); } setBusy(false); };
-  return <div className="stack" style={{ gap: 8 }}>{!a.answer && <p className="small muted">{a.auto ? "Numbers opened at once, after a selfie" : "Waiting for your answer. Numbers are closed"}</p>}{a.answer && <p className="small muted">{`${a.answer === "Accepted" ? "Accepted" : "Declined"} by ${a.by === "Owner" ? "the owner" : "RideSafe"}${a.answeredAt ? `, ${when(a.answeredAt)}` : ""}`}</p>}
-    <div className="btnrow">{a.answer !== "Accepted" && <button type="button" className={"btn mini" + (a.answer ? " plain" : "")} disabled={busy} onClick={() => go(true)}><Check size={18} aria-hidden /> Accept</button>}{a.answer !== "Declined" && <button type="button" className="btn mini plain" disabled={busy} onClick={() => go(false)}><X size={18} aria-hidden /> Decline</button>}</div>{err && <p className="small" role="alert" style={{ color: "var(--sos-text)" }}>{err}</p>}</div>;
+const faces = new Map<string, string>();
+/** The selfie, loaded when the card comes on the screen. */
+export function Face({ id, load }: { id: string; load: () => Promise<string | null> }) {
+  const [p, setP] = useState(faces.get(id) || ""); const [bad, setBad] = useState(false); const [big, setBig] = useState(false); const [n, setN] = useState(0); const box = useRef<HTMLDivElement>(null); const get = useRef(load); useEffect(() => { get.current = load; });
+  useEffect(() => { if (p || !box.current) return; const o = new IntersectionObserver((e) => { if (!e[0].isIntersecting) return; o.disconnect(); get.current().then((x) => { if (x?.startsWith("data:image/jpeg;base64,")) { faces.set(id, x); setP(x); } else setBad(true); }).catch(() => setBad(true)); }, { rootMargin: "400px" }); o.observe(box.current); return () => o.disconnect(); }, [id, p, n]);
+  if (p) return <button type="button" className={"facebtn" + (big ? " big" : "")} aria-pressed={big} aria-label={big ? "Make smaller" : "Make bigger"} onClick={() => setBig(!big)}><img className="facepic" src={p} alt="Selfie of the person who asked" /></button>;
+  return <div ref={box}>{bad ? <button type="button" className="btn mini plain" onClick={() => { setBad(false); setN(n + 1); }}>See selfie</button> : <p className="small muted">Opening...</p>}</div>;
 }
-/** The selfie is loaded only when someone asks to see it. */
-export function Face({ load }: { load: () => Promise<string | null> }) {
-  const [p, setP] = useState(""); const [s, setS] = useState<"" | "busy" | "bad">("");
-  if (p) return <img className="facepic" src={p} alt="Selfie of the person who asked" />;
-  return <div><button type="button" className="btn mini plain" disabled={s === "busy"} onClick={async () => { setS("busy"); try { const x = await load(); if (x?.startsWith("data:image/jpeg;base64,")) { setP(x); setS(""); } else setS("bad"); } catch { setS("bad"); } }}>See selfie</button>{s === "bad" && <p className="small" role="alert" style={{ color: "var(--sos-text)" }}>The selfie did not open. Try again.</p>}</div>;
-}
-/** One person who asked to reach the family. A record: only the answer can change. */
-export function AskCard({ a, fresh, plate, send, face }: { face?: () => Promise<string | null>; a: Ask; fresh?: boolean; plate?: boolean; send?: (ok: boolean) => Promise<void> }) {
+/** One person who asked to reach the family. A record: it cannot be changed here. */
+export function AskCard({ a, fresh, plate, face, hist }: { hist?: Hist; face?: () => Promise<string | null>; a: Ask; fresh?: boolean; plate?: boolean }) {
   const gone = a.status === "Withdrawn";
-  return <section className="card pad stack"><div className="split"><h2>{a.reason}</h2>{a.answer ? <Chip tone={a.answer === "Accepted" ? "good" : "off"}>{a.answer}</Chip> : fresh ? <Chip tone="sos">New</Chip> : (a.same || 0) > 1 && <Chip tone="amber">{`${a.same} requests`}</Chip>}</div><p>{gone ? "This person removed their name and number." : <><b>{a.name}</b>, {showMobile(a.mobile)}</>}{a.message && <><br />{a.message}</>}</p>
+  return <section className="card pad stack"><div className="split"><h2>{a.reason}</h2>{fresh ? <Chip tone="sos">New</Chip> : (a.same || 0) > 1 && <Chip tone="amber">{`${a.same} requests`}</Chip>}</div><p>{gone ? "This person removed their name and number." : <><b>{a.name}</b>, {showMobile(a.mobile)}</>}{a.message && <><br />{a.message}</>}</p>
     <dl className="facts">{plate && a.plate && <><dt>Vehicle</dt><dd>{a.plate}</dd></>}<dt>Server time</dt><dd>{a.ip === undefined ? when(a.at) : stamp(a.at)}</dd><dt>GPS location</dt><dd>{gps(a)}</dd>{a.ip !== undefined && <><dt>IP address</dt><dd>{a.ip && a.ip !== "unknown" ? a.ip : "Not recorded"}</dd><dt>Device</dt><dd>{a.device || "Not recorded"}</dd><dt>Browser ID</dt><dd>{a.session || "Not recorded"}</dd></>}</dl>
-    {((a.same || 0) > 1 || (a.opens || 0) > 2) && <p className="small" style={{ color: "var(--amber-text)" }}>{`The same browser sent ${a.same} request${a.same === 1 ? "" : "s"} and opened your page ${Math.max(1, a.opens || 0)} time${(a.opens || 0) < 2 ? "" : "s"}.`}</p>}
-    {!gone && face && (a.selfie ? <Face load={face} /> : <p className="small muted">No selfie</p>)}
-    {!gone && send && <Answer a={a} send={send} />}
+    {!hist && ((a.same || 0) > 1 || (a.opens || 0) > 2) && <p className="small" style={{ color: "var(--amber-text)" }}>{`The same browser sent ${a.same} request${a.same === 1 ? "" : "s"} and opened your page ${Math.max(1, a.opens || 0)} time${(a.opens || 0) < 2 ? "" : "s"}.`}</p>}
+    {!gone && face && (a.selfie ? <Face id={a.id} load={face} /> : <p className="small muted">No selfie</p>)}
+    {face && <p className="small muted">{a.auto || a.answer === "Accepted" ? "Family numbers opened after the selfie" : "Family numbers stayed closed"}</p>}
+    {hist && <div className="stack" style={{ gap: 8 }}><p className="small"><b>{hist.ip}</b>{": "}<span>{times(hist.opens)}</span></p><Times h={hist} /></div>}
     {!gone && <div className="btnrow"><a className="btn mini" href={"tel:+91" + a.mobile}><PhoneIcon size={18} aria-hidden /> Call</a><a className="btn mini quiet" href={wa(a.mobile, "I got your RideSafe message. Where are you now?")} target="_blank" rel="noopener noreferrer">WhatsApp</a>{a.lat != null && <a className="btn mini quiet" href={mapUrl(a)} target="_blank" rel="noopener noreferrer"><MapPin size={18} aria-hidden /> Open in Google Maps</a>}</div>}</section>;
 }
